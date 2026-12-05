@@ -1,7 +1,16 @@
 #!/usr/bin/env node
 /**
  * Stamps a per-page Content-Security-Policy into every HTML file of the
- * static export. Runs straight after `next build` (see the `build` script).
+ * static export. It is a Next.js build adapter: next.config.mjs names this
+ * file as `adapterPath`, and `next build` calls `onBuildComplete` below once
+ * the export has been written to /out.
+ *
+ * Why inside `next build` and not a second step of the `build` script: for a
+ * day it was `next build && node <this file>`, and the live site shipped with
+ * no page policy at all. Cloudflare Pages builds this project with its own
+ * command, `next build`, so the second step never ran there, while every
+ * local gate (which runs the `build` script) was green. Hooking the build
+ * itself means there is no way to produce /out without the stamp.
  *
  * Why a build step and not a line in public/_headers:
  *
@@ -30,8 +39,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
 
 /**
  * Script types the browser never executes and CSP never checks: hashing them
@@ -182,13 +190,18 @@ export function stampDirectory(outDir) {
   return lines;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    const lines = stampDirectory(resolve(process.cwd(), 'out'));
+/**
+ * The adapter Next.js loads through `adapterPath`. `next build` awaits
+ * `onBuildComplete` after writing the export, and a throw here fails the
+ * build, so a page the policy cannot cover never reaches a deploy.
+ */
+const contentSecurityPolicyAdapter = {
+  name: 'content-security-policy',
+  onBuildComplete({ projectDir }) {
+    const lines = stampDirectory(join(projectDir, 'out'));
     console.log(`Content-Security-Policy stamped into ${lines.length} page(s):`);
     for (const line of lines) console.log(`  ${line}`);
-  } catch (error) {
-    console.error(`✗ Content-Security-Policy generation failed: ${error.message}`);
-    process.exit(1);
-  }
-}
+  },
+};
+
+export default contentSecurityPolicyAdapter;

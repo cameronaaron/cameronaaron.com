@@ -188,8 +188,8 @@ for (const htmlFile of htmlFiles) {
   for (const problem of policyProblems(readFileSync(htmlFile, 'utf8'))) {
     errors.push(
       `Content-Security-Policy: out/${relative(outDir, htmlFile)} — ${problem}. ` +
-        'The `build` script must run scripts/generate/generate-content-security-policy.mjs after `next build`, ' +
-        'and nothing may rewrite the HTML afterwards.',
+        'next.config.mjs must name scripts/generate/generate-content-security-policy.mjs as `adapterPath` so ' +
+        '`next build` stamps each page, and nothing may rewrite the HTML afterwards.',
     );
   }
 }

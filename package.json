@@ -36,7 +36,7 @@
   "scripts": {
     "prepare": "simple-git-hooks",
     "dev": "next dev",
-    "build": "next build && node scripts/generate/generate-content-security-policy.mjs",
+    "build": "next build",
     "preview": "wrangler dev",
     "deploy:prod": "pnpm run deploy:pages:prod",
     "deploy:pages:prod": "pnpm run test:freshness && pnpm run test:performance && pnpm run test:interaction-latency && wrangler pages deploy out --project-name cameronaaronsite --branch=master",
@@ -82,7 +82,8 @@
     "measure:scroll-cost": "node scripts/checks/measure-scroll-cost.mjs",
     "check:coep-embed": "node scripts/checks/coep-youtube-embed-probe.mjs",
     "check:repos": "node scripts/checks/check-repo-visibility.mjs",
-    "check:pq": "node scripts/checks/verify-post-quantum-tls.mjs"
+    "check:pq": "node scripts/checks/verify-post-quantum-tls.mjs",
+    "check:csp": "node scripts/checks/verify-live-content-security-policy.mjs"
   },
   "dependencies": {
     "framer-motion": "^15.0.1",

@@ -3,7 +3,7 @@
  * Content-Security-Policy contract.
  *
  * The site's script policy is a list of SHA-256 hashes, one per inline script,
- * stamped into each page after `next build` by
+ * stamped into each page as the last step of `next build` by
  * scripts/generate/generate-content-security-policy.mjs. Three things have to
  * stay true for that to be a policy and not a decoration:
  *
@@ -11,18 +11,26 @@
  *      CSP specification itself publishes, not to this code's own output);
  *   2. the policy never grows an escape hatch (`'unsafe-inline'`,
  *      `'unsafe-eval'`, a scheme or wildcard source for scripts);
- *   3. the build actually runs the step, and the header half in
- *      public/_headers cannot cancel the page half.
+ *   3. every build runs the step, including the one Cloudflare Pages does
+ *      with its own command, and the header half in public/_headers cannot
+ *      cancel the page half.
  *
  * What the built pages carry is checked against /out by
  * scripts/checks/performance-budgets.mjs on pre-push (asset-report-contract
- * exercises that path); this file is the fast half that needs no build.
+ * exercises that path); what the live site serves is checked on the wire by
+ * `pnpm run check:csp`. This file is the fast half that needs neither.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import nextConfig from '../next.config.mjs';
 import {
+  servedPolicyProblems,
+  sitemapUrls,
+  withoutEdgeBootstrap,
+} from '../scripts/checks/verify-live-content-security-policy.mjs';
+import contentSecurityPolicyAdapter, {
   FETCH_DIRECTIVES,
   buildPolicy,
   htmlFilesUnder,
@@ -244,6 +252,63 @@ describe('content-security-policy-contract — stamping an export directory', ()
   it('fails loudly when there is no export to stamp', () => {
     expect(() => stampDirectory(join(tmpdir(), 'csp-export-that-does-not-exist'))).toThrow(/run next build first/);
   });
+
+  it('as a build adapter, stamps the export of the project it is handed', () => {
+    const project = exportDirectory({ 'out/index.html': page('<script>a()</script>') });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      contentSecurityPolicyAdapter.onBuildComplete({ projectDir: project });
+    } finally {
+      log.mockRestore();
+    }
+    expect(policyProblems(readFileSync(join(project, 'out/index.html'), 'utf8'))).toEqual([]);
+  });
+
+  it('as a build adapter, throws on a page it cannot cover, which fails next build', () => {
+    const project = exportDirectory({ 'out/broken.html': page('<button onclick="x()">x</button>') });
+    expect(() => contentSecurityPolicyAdapter.onBuildComplete({ projectDir: project })).toThrow(
+      /^broken\.html: page has an inline event handler/,
+    );
+  });
+});
+
+describe('content-security-policy-contract — the pages as the live site serves them', () => {
+  // The inline script Cloudflare appends to every page of the zone while Bot
+  // Fight Mode is on, captured from the live home page on 2026-12-05. The ray
+  // id and timestamps are replaced with placeholders; nothing else is edited.
+  const EDGE_BOOTSTRAP =
+    "<script>window.__CF$cv$params={r:'RAY',t:'TIME',u:0,ut:0,i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=RAY',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script>";
+  const served = (html: string, appended: string) => html.replace('</body>', `${appended}</body>`);
+  const stamped = injectPolicy(page('<script>a()</script>'));
+
+  it('accepts a stamped page that the edge appended its bootstrap to', () => {
+    const live = served(stamped, EDGE_BOOTSTRAP);
+    expect(policyProblems(live)).toEqual(['1 inline script(s) are not covered by a hash']);
+    expect(servedPolicyProblems(live)).toEqual([]);
+    expect(withoutEdgeBootstrap(live)).toBe(stamped);
+  });
+
+  it('rejects a page deployed without its policy, which is how this check came to exist', () => {
+    expect(servedPolicyProblems(served(page('<script>a()</script>'), EDGE_BOOTSTRAP))).toEqual([
+      'expected exactly one Content-Security-Policy meta, found 0',
+    ]);
+  });
+
+  it('forgives only the edge bootstrap, not any other script added after the stamp', () => {
+    expect(servedPolicyProblems(served(stamped, '<script>window.tracker=1</script>'))).toEqual([
+      '1 inline script(s) are not covered by a hash',
+    ]);
+    // Mentioning the marker is not enough: the script has to start with it.
+    expect(
+      servedPolicyProblems(served(stamped, '<script>steal();window.__CF$cv$params={}</script>')),
+    ).toEqual(['1 inline script(s) are not covered by a hash']);
+  });
+
+  it('reads the page list out of a sitemap', () => {
+    expect(
+      sitemapUrls('<urlset><url><loc>https://example.test/</loc></url><url><loc> https://example.test/a </loc></url></urlset>'),
+    ).toEqual(['https://example.test/', 'https://example.test/a']);
+  });
 });
 
 describe('content-security-policy-contract — wiring', () => {
@@ -253,12 +318,24 @@ describe('content-security-policy-contract — wiring', () => {
   const headers = readFileSync(join(ROOT, 'public', '_headers'), 'utf8');
   const headerPolicy = /^\s+Content-Security-Policy:\s*(.+)$/m.exec(headers)?.[1] ?? '';
 
-  it('the build script stamps the policy straight after next build', () => {
-    // `postbuild` is not enough: a host that runs the `build` script through
-    // a runner with lifecycle scripts disabled would ship pages with no policy.
-    expect(packageJson.scripts.build).toMatch(
-      /^next build && node scripts\/generate\/generate-content-security-policy\.mjs$/,
+  it('next build itself stamps the policy, through the adapter hook', () => {
+    // Cloudflare Pages builds each push with its own command, `next build`.
+    // The stamp was once a second step of the `build` script; that step never
+    // ran there and the live site had no page policy (2026-12-05).
+    expect(nextConfig.adapterPath).toBe(
+      join(ROOT, 'scripts', 'generate', 'generate-content-security-policy.mjs'),
     );
+    expect(typeof contentSecurityPolicyAdapter.onBuildComplete).toBe('function');
+  });
+
+  it('the build script adds nothing the deployed pages would need', () => {
+    // Anything chained after `next build` here exists on this machine and in
+    // CI but not in the build that reaches visitors.
+    expect(packageJson.scripts.build).toBe('next build');
+  });
+
+  it('the live pages have a wire check of their own', () => {
+    expect(packageJson.scripts['check:csp']).toBe('node scripts/checks/verify-live-content-security-policy.mjs');
   });
 
   it('the pre-push gate checks the stamped pages in /out', () => {

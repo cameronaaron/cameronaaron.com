@@ -1,9 +1,17 @@
+import { fileURLToPath } from 'node:url';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
   output: 'export',
+  // Stamps each exported page with its Content-Security-Policy as the last
+  // step of `next build` itself. Cloudflare Pages runs `next build`, not the
+  // package.json `build` script, so a step chained after it never ran there.
+  adapterPath: fileURLToPath(
+    new URL('./scripts/generate/generate-content-security-policy.mjs', import.meta.url),
+  ),
   allowedDevOrigins: ['localhost', '127.0.0.1'],
   
   images: {

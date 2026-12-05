@@ -2912,3 +2912,42 @@ that listener back into the portrait made the sweep fail. Production browser
 checks verify tilt on hover, exact rest after leaving, and no tilt on touch
 or reduced-motion profiles. The existing mobile motion contract now pins the
 stronger all-tier absence of passive portrait animation.
+
+### 9.6 The build that deploys is not the build you gated (the missing page policy, 2026-12-05)
+
+The Content-Security-Policy stamp shipped as a second step of the `build`
+script: `next build && node <stamp>`. Pre-push ran that script, read `/out`,
+found a valid policy on every page and let the push through. The live site
+then served every page with no page policy at all, for a day.
+
+Cloudflare Pages does not run the `build` script. Its git integration builds
+each push itself, with a command stored in the dashboard, and that command is
+`next build`. Everything chained after `next build` in `package.json` exists
+on this machine and in CI and nowhere in the artifact visitors receive. §9
+already says to verify against `/out` and not the source; this is the next
+step out: **the local `/out` is itself only a claim about the deployed one.**
+
+Two things closed it, and they are different kinds of fix:
+
+- **By construction.** The stamp is now a Next.js build adapter
+  (`adapterPath` in `next.config.mjs`), so `next build` cannot write `/out`
+  without it, whoever invokes it. Measured before trusting it: a bare
+  `npx next build` stamps all nine pages; the same 121 files come out, with
+  every script chunk, stylesheet, font and image byte-identical to the
+  two-step build (only the HTML, the RSC payloads and the sitemap differ, as
+  they do between any two builds: they embed the build id or the date); a
+  page with an inline handler fails the build with exit 1.
+  `content-security-policy-contract` pins the adapter path and pins the
+  `build` script to exactly `next build`, so nothing can be chained there
+  again.
+- **On the wire.** `pnpm run check:csp` fetches every page in the live
+  sitemap, plus a not-found URL, and runs the same `policyProblems` the gate
+  runs on `/out`. It failed 6 of 6 on the live site before the fix and passed
+  on a stamped deployment. It cannot sit in the commit gate (the live site
+  only changes after the push the gate is guarding), so it is run by hand
+  after a deploy that touches the build or the policy.
+
+The general form: any step the deployed artifact depends on must be reachable
+from the command the *host* runs, and the host's command is configuration
+that lives outside the repository. If a build step is ever added again, add
+it inside `next build`, not beside it.

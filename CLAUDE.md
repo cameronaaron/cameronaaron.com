@@ -469,11 +469,11 @@ for. Don't "simplify" it into a bare iframe.
 
 The site has a Content-Security-Policy with no `'unsafe-inline'` and no
 `'unsafe-eval'` for scripts. A static export cannot mint a nonce per request,
-so `pnpm run build` runs
-`scripts/generate/generate-content-security-policy.mjs` straight after
-`next build`: it hashes each page's inline scripts (78 on the home page —
-React's flight payload) and writes the list into that page as
-`<meta http-equiv="Content-Security-Policy">`. The hashes cannot go in
+so `next build` itself finishes by running
+`scripts/generate/generate-content-security-policy.mjs` (a Next.js build
+adapter, named as `adapterPath` in `next.config.mjs`): it hashes each page's
+inline scripts (78 on the home page — React's flight payload) and writes the
+list into that page as `<meta http-equiv="Content-Security-Policy">`. The hashes cannot go in
 `public/_headers`, which caps a line at 2,000 characters. `_headers` carries
 the other half (`frame-ancestors`, which a meta policy may not set). The
 browser enforces both.
@@ -495,6 +495,14 @@ What follows from that:
 - **`next dev` shows none of this**: it sends no `_headers` and stamps
   nothing. Check policy changes against `pnpm run build` then
   `wrangler pages dev out`, in a real browser, with the console open.
+- **The stamp must stay inside `next build`, never chained after it.**
+  Cloudflare Pages builds each push with its own command, `next build`, not
+  the `build` script. The stamp was first written as
+  `next build && node <stamp>`; that second step never ran on Pages and the
+  live site had no page policy for a day while every local gate, which runs
+  the `build` script, was green. After a deploy that touches the build or the
+  policy, run `pnpm run check:csp`: it reads the pages the live site is
+  serving. See ENGINEERING-STANDARDS §9.6.
 
 One thing is outside the repository. The zone has Bot Fight Mode on, and
 Cloudflare appends an inline bootstrap (`window.__CF$cv$params=…`) to every
