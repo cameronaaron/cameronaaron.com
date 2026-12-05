@@ -208,13 +208,6 @@ const IMMUTABLE_PATHS_WITH_CONTENT_HASHED_NAMES: Record<string, string> = {
   '/_next/static/*':
     'Next.js emits these with a content hash in the filename (chunk/build id), so a changed ' +
     'file is a different URL by construction — the one place `immutable` is literally true here.',
-  '/:all*(js|css|svg|jpg|jpeg|png|webp|avif|gif|ico|woff|woff2|ttf|eot)':
-    'PRE-EXISTING and NOT content-hashed (e.g. /images/profile-hero.avif). Left as-is ' +
-    'deliberately rather than widened into a site-wide caching change on the way past: these ' +
-    'assets are replaced by a rename in practice, and loosening them touches the LCP preload ' +
-    'path and the performance budgets. Reopen condition: the first time an image or font is ' +
-    'edited in place under its existing name, this rule must move to a hashed filename scheme ' +
-    'or drop `immutable`, and the edge must be purged for that file.',
 };
 
 describe('headers-integrity-contract — immutable is only claimed where it is true', () => {
@@ -266,6 +259,23 @@ describe('headers-integrity-contract — immutable is only claimed where it is t
       expect(paths.has(path), `${path} is exempted but is not a rule in public/_headers`).toBe(true);
       expect(reason.length, `${path}'s exemption reason is too short to be a real reason`).toBeGreaterThan(40);
     }
+  });
+
+  it('every rule is written in syntax Cloudflare Pages matches', () => {
+    // Pages matches literal paths, `*` splats and `:name` placeholders. It has
+    // no alternation and no groups. `/:all*(js|css|svg|…)` — Netlify's syntax
+    // — sat in this file for months claiming a year of `immutable` caching
+    // for every image and font, with an exemption entry above defending it.
+    // It matched nothing: the images shipped with the zone default the whole
+    // time. A rule that cannot match is a claim nobody is checking.
+    const unmatched = ruleBlocks()
+      .map((rule) => rule.path)
+      .filter((path) => /[()|\[\]{}^$+?\\]/.test(path));
+    expect(
+      unmatched,
+      `public/_headers rule(s) use pattern syntax Cloudflare Pages does not support, so they match no request:\n` +
+        `${unmatched.map((p) => `  ${p}`).join('\n')}`,
+    ).toEqual([]);
   });
 
   it('the poster PDFs are not among them', () => {

@@ -11,11 +11,15 @@
   Cache-Control: public, max-age=3600
   Content-Type: text/html
 
-# Cache static assets for 1 year with immutable
-/:all*(js|css|svg|jpg|jpeg|png|webp|avif|gif|ico|woff|woff2|ttf|eot)
-  Cache-Control: public, max-age=31536000, immutable
-  Cross-Origin-Resource-Policy: cross-origin
-  Access-Control-Allow-Origin: *
+# There is no extension-based rule for images, icons and logos, and there
+# must not be one written as `/:all*(js|css|…)`. That is Netlify's syntax.
+# Cloudflare Pages matches only literal paths, `*` splats and `:name`
+# placeholders, so the rule that used to sit here matched nothing for as long
+# as it existed: on the wire (2026-12-04) /images/profile-hero.avif carried
+# `max-age=14400, must-revalidate` (the zone's Browser Cache TTL), never the
+# year-long `immutable` the rule claimed. That served value is also the right
+# one, because these filenames carry no content hash. Content-hashed files
+# get their year from the /_next/static/* rule below.
 
 # Keep not-found responses uncached like the legacy worker 404 handler
 /404.html
@@ -60,11 +64,15 @@
   Cross-Origin-Embedder-Policy: require-corp
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
-# HTML files with smart caching and link prefetch
+# Requests that still end in .html. Pages answers each with a redirect to the
+# extensionless path, so nothing set here reaches a rendered page: the pages
+# themselves get Pages' own `public, max-age=0, must-revalidate`. Two preload
+# `Link:` lines for the hero portrait lived here until 2026-12 and only ever
+# decorated those redirects. They are gone rather than moved, because on a
+# real route they would have preloaded the home page's portrait on every
+# subpage; the <img> is in the first bytes of the home page's body anyway.
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
-  Link: </images/profile-hero.avif>; rel=preload; as=image; type=image/avif; media="(min-width: 640px)"
-  Link: </images/profile-hero-sm.avif>; rel=preload; as=image; type=image/avif; media="(max-width: 639px)"
 
 # Manifest with proper caching
 /manifest.json

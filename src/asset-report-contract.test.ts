@@ -59,7 +59,10 @@ describe('asset reporting and build integrity', () => {
     expect(result.stdout).toContain('Largest CSS: 4,000,000 bytes');
     expect(result.stdout).toContain('Service worker: 4,000,000 bytes');
     expect(result.stdout).toContain('Public files total: 4,000,000 bytes');
-  });
+    // Writes 24MB and has a child process gzip it. Alone that takes under a
+    // second; inside the full coverage run, competing with ~190 other test
+    // files, it once took 5.7s and tripped the 5s default (2026-12-05).
+  }, 30_000);
 
   it('still rejects a missing output directory', () => {
     const root = fixture();

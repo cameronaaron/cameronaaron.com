@@ -2593,6 +2593,15 @@ the measurement on record:
   resource the *current viewport* actually paints — `as=image` preloads are
   media-scoped, and favicon/manifest assets are never preloaded. Enforced by
   `headers-integrity-contract`'s preload-hygiene sweep.
+  **Correction (2026-12-04):** those `Link:` lines sat under a `/*.html`
+  rule. Pages answers a `.html` request with a redirect to the extensionless
+  path, so the rule only ever decorated redirects and no rendered page
+  received a preload header. The lines are deleted, not moved: on a real
+  route they would have preloaded the home portrait on every subpage. The
+  same audit found the `/:all*(js|css|…)` asset rule was Netlify syntax
+  that Pages never matched. The sweep stays for any header preload added
+  later, and a second one now rejects rule paths Pages cannot match. The
+  lesson is §9.1's: a header rule is a claim until a response carries it.
   **Fonts too (2026-10-03):** next/font preloads a font on every route
   under the layout that declares it, so all six routes spent 64KB of
   first-wave bandwidth on Bricolage and Geist Mono. Only the home page
@@ -2628,7 +2637,7 @@ conservative pointerdown-prerender, `/resume/*` excluded so a stray hover
 never pulls a multi-hundred-KB PDF), as progressive enhancement with zero
 cost to non-supporting browsers. The general rule: when a Web Platform
 capability can move a real user-felt latency to zero at ~zero risk
-(Speculation Rules, bfcache, Early Hints via the existing `Link` headers),
+(Speculation Rules, bfcache),
 adopt it deliberately, wire it through the data-catalog convention
 (`SPECULATION_RULES` in `src/data/metadata.ts`), and pin the wiring
 (`performance-regression-contract`). Cutting-edge is a posture only when
