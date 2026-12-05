@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { viewport } from '@/app/layout';
 import Education from '@/components/Education';
+import Footer from '@/components/Footer';
 import Navigation from '@/components/Navigation';
 import { MOBILE_MENU_DESKTOP_BREAKPOINT } from '@/components/navigation/navigation-logic';
 import BackToTop from '@/components/ui/BackToTop';
@@ -20,6 +21,82 @@ function setScroll(y: number) {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
   fireEvent.scroll(window);
 }
+
+/** Every non-test .tsx file under `directory`, recursively. */
+function componentFiles(directory: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(resolve(process.cwd(), directory), { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) found.push(...componentFiles(path));
+    else if (entry.name.endsWith('.tsx') && !entry.name.includes('.test.')) found.push(path);
+  }
+  return found;
+}
+
+describe('nothing floats over the page except what is listed here', () => {
+  // A fixed element covers whatever scrolls under it, at every scroll
+  // position, on every viewport it is shown on. Two "Shortcuts" / "Search"
+  // pills sat fixed in the bottom-left corner on top of the hero's own text
+  // and every section after it (2026-12). Each fixed element is now a named
+  // decision: a full-screen overlay (`inset-0`) covers the page on purpose;
+  // anything else must be in this list, with the reason it may float.
+  const MAY_FLOAT: Record<string, number> = {
+    // The navigation bar and the 2px scroll-progress line above it.
+    'src/components/Navigation.tsx': 2,
+    // Appears only after scrolling, in the corner the footer pads for.
+    'src/components/ui/BackToTop.tsx': 1,
+  };
+  const FIXED_CLASS = /(?<![\w-])fixed(?![\w-])/;
+
+  function floating(source: string): string[] {
+    return source
+      .split('\n')
+      .filter((line) => line.includes('className') && FIXED_CLASS.test(line) && !line.includes('inset-0'));
+  }
+
+  it('finds the floating elements it is meant to find', () => {
+    expect(floating('<button className="fixed bottom-5 left-5 z-40">Search</button>')).toHaveLength(1);
+    expect(floating('<div className="fixed inset-0 z-[90]" />')).toHaveLength(0);
+    expect(floating('<table className="table-fixed" />')).toHaveLength(0);
+    expect(floating('// a fixed seed')).toHaveLength(0);
+  });
+
+  it('every fixed, non-full-screen element is on the list', () => {
+    const offenders: string[] = [];
+    const seen: Record<string, number> = {};
+    for (const file of componentFiles('src')) {
+      const count = floating(read(file)).length;
+      if (count > 0) seen[file] = count;
+      if (count > (MAY_FLOAT[file] ?? 0)) offenders.push(`${file}: ${count} fixed element(s), ${MAY_FLOAT[file] ?? 0} allowed`);
+    }
+    expect(offenders, `fixed elements that cover page content:\n${offenders.join('\n')}`).toEqual([]);
+    // The list cannot outlive what it describes.
+    expect(seen).toEqual(MAY_FLOAT);
+  });
+
+  it('the palette and shortcut triggers sit in the navigation bar and the footer', () => {
+    render(<Navigation />);
+    const bar = screen.getByRole('navigation', { name: /main navigation/i });
+    const search = screen.getByTestId('command-palette-trigger');
+    expect(bar.contains(search)).toBe(true);
+    // 44px while the bar is the touch layout, 36px beside the desktop links.
+    expect(search.className).toContain('h-11');
+    expect(search.className).toContain('lg:h-9');
+
+    const { container } = render(<Footer />);
+    const shortcuts = within(container).getByTestId('keyboard-shortcuts-trigger');
+    expect(container.querySelector('footer')?.contains(shortcuts)).toBe(true);
+  });
+
+  it('a dialog opened from the bar is not laid out inside the bar', () => {
+    render(<Navigation />);
+    fireEvent.click(screen.getByTestId('command-palette-trigger'));
+    const dialog = screen.getByRole('dialog', { name: /command palette/i });
+    const bar = screen.getByRole('navigation', { name: /main navigation/i });
+    expect(bar.contains(dialog)).toBe(false);
+    expect(screen.getByTestId('command-palette-backdrop').parentElement).toBe(document.body);
+  });
+});
 
 describe('mobile regression contract', () => {
   it('keeps mobile viewport metadata configured for responsive rendering', () => {

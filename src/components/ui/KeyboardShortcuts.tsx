@@ -9,6 +9,7 @@ import {
   SHORTCUTS,
   type KeySequenceState,
 } from '@/components/ui/keyboard-shortcuts-logic';
+import OverlayPortal from '@/components/ui/OverlayPortal';
 import { scrollToSection } from '@/components/ui/scroll-to-section';
 
 const JUMP_MAP: Record<string, string> = buildShortcutJumpMap(SHORTCUTS);
@@ -79,19 +80,24 @@ export default function KeyboardShortcuts() {
 
   return (
     <>
+      {/* In the flow of whatever mounts this (the footer), never floating:
+          as a fixed pill in the bottom-left corner it sat on top of the page's
+          own text at every scroll position. Keyboard-only, so it is hidden
+          where there is no keyboard to speak of. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-5 z-40 hidden h-9 items-center gap-1.5 rounded-full border border-foreground/12 bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/45 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:inline-flex"
+        className="hidden h-9 items-center gap-2 rounded-full px-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:inline-flex"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? 'keyboard-shortcuts-dialog' : undefined}
         data-testid="keyboard-shortcuts-trigger"
       >
-        <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] tracking-normal text-foreground">?</kbd>
-        Shortcuts
+        Keyboard shortcuts
+        <kbd className="font-data rounded bg-foreground/10 px-1.5 py-0.5 text-[11px] text-foreground">?</kbd>
       </button>
 
+      <OverlayPortal>
       <AnimatePresence>
         {open ? (
           <m.div
@@ -162,6 +168,7 @@ export default function KeyboardShortcuts() {
           </m.div>
         ) : null}
       </AnimatePresence>
+      </OverlayPortal>
     </>
   );
 }

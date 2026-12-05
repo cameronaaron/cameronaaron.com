@@ -549,6 +549,17 @@ were deleted on purpose. Do not bring them back unasked.
 - **Sections are a rule, a title, and content** (`SectionHeader`, a Server
   Component, `.section-header` in `globals.css`). No numbered eyebrows, no
   gradient text, no glow blobs behind sections, no glass.
+- **Nothing floats over the page unless it is on a list.** A
+  `position: fixed` control covers whatever scrolls under it. Two pills
+  ("Shortcuts", "Search") sat fixed in the bottom-left corner on top of the
+  page's text until 2026-12; the search trigger is now in the navigation bar
+  and the shortcuts one in the footer. `mobile-regression-contract` sweeps
+  every component for `fixed` and allows only full-screen overlays
+  (`inset-0`), the navigation bar with its progress line, and the back-to-top
+  button. A dialog whose trigger lives inside the bar or the footer must
+  render through `OverlayPortal`: the scrolled bar's `backdrop-filter` makes
+  it the containing block for fixed descendants, so a dialog declared inside
+  it would be laid out in a 65px strip.
 
 ## Data
 

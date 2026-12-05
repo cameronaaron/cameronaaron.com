@@ -45,13 +45,16 @@ const SERVER_COMPONENTS = [
   'src/components/ui/PageChrome.tsx',
 ];
 
-// The overlays PageChrome mounts each own real interaction (a dialog, a
-// palette, a scroll listener) — these MUST be client components, or the
-// server wrapper around them would render inert markup.
-const CLIENT_ISLANDS = [
-  'src/components/ui/KeyboardShortcuts.tsx',
-  'src/components/ui/CommandPalette.tsx',
-  'src/components/ui/BackToTop.tsx',
+// Each overlay owns real interaction (a dialog, a palette, a scroll listener)
+// — these MUST be client components, or the markup around them would be
+// inert. Each is listed with the one file that mounts it: the palette's
+// trigger sits in the navigation bar and the shortcut panel's in the footer
+// (they were fixed pills that covered page text until 2026-12), so only the
+// back-to-top button is still mounted by PageChrome.
+const CLIENT_ISLANDS: Array<[island: string, mountedBy: string]> = [
+  ['src/components/ui/KeyboardShortcuts.tsx', 'src/components/Footer.tsx'],
+  ['src/components/ui/CommandPalette.tsx', 'src/components/Navigation.tsx'],
+  ['src/components/ui/BackToTop.tsx', 'src/components/ui/PageChrome.tsx'],
 ];
 
 describe('rsc-boundary-contract — the page stays a Server Component shell', () => {
@@ -65,10 +68,19 @@ describe('rsc-boundary-contract — the page stays a Server Component shell', ()
     ).toBe(false);
   });
 
-  it.each(CLIENT_ISLANDS)('%s is a client island, and PageChrome mounts it', (rel) => {
+  it.each(CLIENT_ISLANDS)('%s is a client island, mounted once, by %s', (rel, mountedBy) => {
     expect(hasUseClient(rel), `${rel} must be a client component`).toBe(true);
     const name = rel.slice(rel.lastIndexOf('/') + 1).replace('.tsx', '');
-    expect(read('src/components/ui/PageChrome.tsx')).toContain(`<${name} />`);
+    expect(read(mountedBy)).toContain(`<${name} />`);
+    // Mounted twice, its global key listener would fire twice and ⌘K would
+    // open and close the palette in one press.
+    for (const [, otherHost] of CLIENT_ISLANDS) {
+      if (otherHost !== mountedBy) expect(read(otherHost)).not.toContain(`<${name} />`);
+    }
+  });
+
+  it('the footer stays a Server Component around its one island', () => {
+    expect(hasUseClient('src/components/Footer.tsx')).toBe(false);
   });
 
   it('page.tsx renders the PageChrome island and does not itself import client-only hooks', () => {

@@ -82,32 +82,31 @@ describe('Navigation coverage (branches 18, 64)', () => {
 
   it('opens mobile menu and fires resize to close it at desktop width', async () => {
     const { default: Navigation } = await import('@/components/Navigation');
-    const { container } = render(<Navigation />);
+    render(<Navigation />);
 
-    const menuButton = document.querySelector('[aria-label*="menu"], [aria-label*="Menu"], button[aria-expanded]');
-    if (menuButton) {
-      await act(async () => { fireEvent.click(menuButton); });
-      await act(async () => {
-        Object.defineProperty(window, 'innerWidth', { writable: true, value: 1280 });
-        window.dispatchEvent(new Event('resize'));
-      });
-    }
-    expect(container.firstChild).not.toBeNull();
+    // By name: the bar also holds the command palette's trigger, which is a
+    // button with aria-expanded too and comes first in the DOM.
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i })); });
+    expect(document.getElementById('mobile-nav-panel')).not.toBeNull();
+
+    await act(async () => {
+      Object.defineProperty(window, 'innerWidth', { writable: true, value: 1280 });
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.getByRole('button', { name: /open navigation menu/i }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens mobile menu and fires resize at mobile width (menu stays open)', async () => {
     const { default: Navigation } = await import('@/components/Navigation');
-    const { container } = render(<Navigation />);
+    render(<Navigation />);
 
-    const menuButton = document.querySelector('[aria-label*="menu"], [aria-label*="Menu"], button[aria-expanded]');
-    if (menuButton) {
-      await act(async () => { fireEvent.click(menuButton); });
-      await act(async () => {
-        Object.defineProperty(window, 'innerWidth', { writable: true, value: 375 });
-        window.dispatchEvent(new Event('resize'));
-      });
-    }
-    expect(container.firstChild).not.toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i })); });
+    await act(async () => {
+      Object.defineProperty(window, 'innerWidth', { writable: true, value: 375 });
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.getByRole('button', { name: /close navigation menu/i }).getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('mobile-nav-panel')).not.toBeNull();
   });
 
   it('updates active section on scroll', async () => {

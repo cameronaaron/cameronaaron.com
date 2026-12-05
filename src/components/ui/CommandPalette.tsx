@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navItems } from '@/data/navigation';
 import { profile } from '@/data/profile';
 import { isEditableTarget } from '@/components/ui/keyboard-shortcuts-logic';
+import OverlayPortal from '@/components/ui/OverlayPortal';
 import { scrollToSection } from '@/components/ui/scroll-to-section';
 import {
   type Command,
@@ -120,18 +121,24 @@ export default function CommandPalette() {
 
   return (
     <>
+      {/* In the flow of whatever mounts this (the navigation bar), never
+          floating: as a fixed pill in the bottom-left corner it sat on top of
+          the page's own text at every scroll position. 44px tall while the
+          bar is the touch layout, 36px beside the desktop links, where the
+          word gives way to the key hint until there is room for both. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="font-data fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-40 z-40 hidden h-9 items-center gap-2 rounded-full border border-foreground/12 bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:inline-flex"
+        className="font-data hidden h-11 shrink-0 items-center gap-2 rounded-full border border-foreground/12 bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:inline-flex lg:h-9"
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="command-palette-trigger"
       >
         <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] tracking-normal text-foreground">⌘K</kbd>
-        Search
+        <span className="lg:sr-only xl:not-sr-only">Search</span>
       </button>
 
+      <OverlayPortal>
       <AnimatePresence>
         {open ? (
           <m.div
@@ -221,6 +228,7 @@ export default function CommandPalette() {
           </m.div>
         ) : null}
       </AnimatePresence>
+      </OverlayPortal>
     </>
   );
 }

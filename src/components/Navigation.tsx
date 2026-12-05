@@ -4,6 +4,7 @@ import { AnimatePresence, m, useScroll, useSpring } from 'framer-motion';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { navItems, type NavItem } from '@/data/navigation';
+import CommandPalette from '@/components/ui/CommandPalette';
 import {
   ACTIVE_SECTION_TRIGGER_LINE,
   buildNavLabelMap,
@@ -187,11 +188,16 @@ export default function Navigation() {
               {activeNavLabel}
             </div>
 
-            <nav className="hidden lg:flex items-center gap-0.5" aria-label="Primary navigation">
+            <nav className="hidden lg:ml-auto lg:flex items-center gap-0.5" aria-label="Primary navigation">
               {navItems.map((item) => (
                 <DesktopNavLink key={item.href} item={item} isActive={activeHref === item.href} />
               ))}
             </nav>
+
+            {/* The palette's trigger sits in the bar; its dialog renders
+                under <body> (OverlayPortal), so the bar's backdrop-filter
+                cannot become its containing block. */}
+            <CommandPalette />
 
             <div className="flex items-center lg:hidden">
               <m.button

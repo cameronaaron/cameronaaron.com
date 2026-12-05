@@ -1,9 +1,11 @@
 import { navItems } from '@/data/navigation';
 import { profile } from '@/data/profile';
 import { socialPlatforms } from '@/data/contact';
+import KeyboardShortcuts from '@/components/ui/KeyboardShortcuts';
 
-// Server Component (no 'use client'): the footer is pure static content —
-// links and a copyright line — so it ships zero client JS and never hydrates.
+// Server Component (no 'use client'): the footer is static content — links
+// and a copyright line — and never hydrates. The one client island in it is
+// the keyboard-shortcuts trigger, which owns its own dialog.
 // The former m.footer entrance fade was dropped in the RSC migration (2026-07);
 // it is below the fold.
 // `new Date().getFullYear()` runs once at build time in a server component.
@@ -61,6 +63,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-foreground/10 pt-6 text-sm text-muted-foreground md:flex-row">
           <p>© {CURRENT_YEAR} Cameron Aaron. All rights reserved.</p>
+          <KeyboardShortcuts />
           <p className="text-sm text-muted-foreground">
             {profile.location}
           </p>
