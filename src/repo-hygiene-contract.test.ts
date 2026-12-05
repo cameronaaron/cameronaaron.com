@@ -37,9 +37,9 @@ const EXPECTED_ROOT_FILES = [
   'wrangler.toml',
 ] as const;
 
-// patches/: pnpm patch's on-disk store for patchedDependencies (currently
-// next@16.2.10 — see ENGINEERING-STANDARDS.md §4.7 item 5's
-// legacy-javascript-insight fix).
+// patches/: pnpm patch's on-disk store for patchedDependencies (next — see
+// ENGINEERING-STANDARDS.md §4.7 item 5's legacy-javascript-insight fix — and
+// framer-motion, §9.4's hidden-initial-opacity row).
 const EXPECTED_ROOT_DIRS = ['.github', 'patches', 'public', 'scripts', 'src'] as const;
 
 function getTrackedFiles(): string[] {

@@ -212,6 +212,25 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// Content waiting for its scroll entrance must be hidden, not nearly hidden.
+// framer-motion 15 renders an initial `opacity: 0` as 0.001 so the browser
+// counts it as painted. Nothing here starts hidden above the fold, so that
+// buys nothing, and axe reads every card still waiting below the fold as
+// visible text at 1.09:1 contrast: 101 failures and Lighthouse accessibility
+// 0.97 on the day the upgrade landed (2026-12-05). patches/framer-motion.patch
+// restores 0; this is the check that the patch still does.
+for (const htmlFile of htmlFiles) {
+  const nearlyHidden = readFileSync(htmlFile, 'utf8').match(/style="[^"]*opacity:\s*0\.00\d*[^"]*"/g) ?? [];
+  if (nearlyHidden.length > 0) {
+    errors.push(
+      `Nearly-hidden content: out/${relative(outDir, htmlFile)} has ${nearlyHidden.length} element(s) rendered at ` +
+        `${/opacity:\s*0\.00\d*/.exec(nearlyHidden[0])[0]} — accessibility tooling treats them as visible text with no ` +
+        'contrast. patches/framer-motion.patch must keep an initial opacity of 0 at exactly 0 ' +
+        '(re-create it with `pnpm patch framer-motion` if an upgrade moved the code).',
+    );
+  }
+}
+
 // §9.1 shipped-artifact checks: these assert what the build EMITTED, not what
 // the source intended. Each exists because intent and emission disagreed once:
 // next/image's `priority` prop emits no fetchpriority under `unoptimized`

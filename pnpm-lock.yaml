@@ -201,6 +201,7 @@ overrides:
   minimatch@>=7.0.0 <11.0.1: '>=11.0.1'
 
 patchedDependencies:
+  framer-motion: 4782cec75f569d05037b735fa304f21f6b4db61392800e512128469ac8221a42
   next@16.5.0: 5658714b4eebd997badd2c4f39c9cff4217adc63466fdcd1cc2d703044d1c2bd
 
 importers:
@@ -209,7 +210,7 @@ importers:
     dependencies:
       framer-motion:
         specifier: ^15.0.1
-        version: 15.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.0.1(patch_hash=4782cec75f569d05037b735fa304f21f6b4db61392800e512128469ac8221a42)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lenis:
         specifier: ^1.3.30
         version: 1.3.30(react@19.3.1)
@@ -6659,7 +6660,7 @@ snapshots:
       node-domexception: 1.0.0
       web-streams-polyfill: 4.0.0-beta.3
 
-  framer-motion@15.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  framer-motion@15.0.1(patch_hash=4782cec75f569d05037b735fa304f21f6b4db61392800e512128469ac8221a42)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       motion-dom: 15.0.1
       motion-utils: 15.0.0

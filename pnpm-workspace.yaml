@@ -91,6 +91,7 @@ overrides:
   # the 3.x copies predate the bug and are left alone.
   minimatch@>=7.0.0 <11.0.1: ">=11.0.1"
 patchedDependencies:
+  framer-motion: patches/framer-motion.patch
   next@16.5.0: patches/next@16.5.0.patch
 auditConfig:
   ignoreGhsas:

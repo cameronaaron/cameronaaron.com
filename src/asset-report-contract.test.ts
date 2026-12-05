@@ -101,6 +101,18 @@ describe('asset reporting and build integrity', () => {
     expect(run(fixture(scoped + fontPreload + validHome)).stderr).not.toContain('Unscoped image preload');
   });
 
+  it('rejects content rendered nearly hidden, and accepts content rendered hidden', () => {
+    // The exact style framer-motion 15 emitted for a card awaiting its entrance.
+    const nearlyHidden = '<div style="opacity:0.001;transform:translateY(16px)">card</div>';
+    const rejected = run(fixture(validHome + nearlyHidden));
+    expect(rejected.status).toBe(1);
+    expect(rejected.stderr).toContain('Nearly-hidden content: out/index.html has 1 element(s) rendered at opacity:0.001');
+
+    const hidden = nearlyHidden.replace('opacity:0.001', 'opacity:0');
+    const halfVisible = '<div style="opacity:0.92">button</div>';
+    expect(run(fixture(validHome + hidden + halfVisible)).stderr).not.toContain('Nearly-hidden content');
+  });
+
   it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
     const root = fixture();
     writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');

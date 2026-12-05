@@ -1,0 +1,24 @@
+diff --git a/dist/es/motion/utils/use-visual-state.mjs b/dist/es/motion/utils/use-visual-state.mjs
+index 20102fe0795039cc99f7edaee004043d7292e8d8..ef3d93f122bd6279f5ffc07962d8061a6132afb2 100644
+--- a/dist/es/motion/utils/use-visual-state.mjs
++++ b/dist/es/motion/utils/use-visual-state.mjs
+@@ -66,12 +66,13 @@ function makeLatestValues(props, context, presenceContext, scrapeMotionValues) {
+                          * value it rests at, and Chrome rasters content at
+                          * 0.001 but not at 0.
+                          */
+-                        values[key] = (key === "opacity" &&
+-                            valueTarget === 0 &&
+-                            !isInitialAnimationBlocked &&
+-                            !motionValues.opacity
+-                            ? 0.001
+-                            : valueTarget);
++                        // Patched for cameronaaron.com (patches/framer-motion.patch):
++                        // an initial opacity of 0 stays 0. Upstream renders
++                        // 0.001 here so hidden content counts as painted;
++                        // accessibility tooling then reads every entrance
++                        // still waiting off-screen as visible text with no
++                        // contrast. See ENGINEERING-STANDARDS.md 9.4.
++                        values[key] = valueTarget;
+                     }
+                 }
+                 for (const key in transitionEnd) {

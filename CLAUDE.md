@@ -376,6 +376,18 @@ import after mount. Measured against clean `/out`: framer's bootup dropped
 which is a TBT/main-thread win, not an LCP one. `strict` mode makes any stray
 `motion.*` throw, so new components must use `m.*`.
 
+**framer-motion is patched (2026-12), and a version bump must keep the patch
+applying.** From 15.0 the library renders an `initial` opacity of 0 as 0.001,
+so content waiting for its scroll entrance is nearly hidden instead of hidden,
+and accessibility tooling scores it as visible text with no contrast
+(Lighthouse accessibility fell to 0.97 the day the upgrade landed).
+`patches/framer-motion.patch` restores 0. It is keyed by package name in
+`pnpm-workspace.yaml`, so it follows upgrades; if upstream moves the code,
+`pnpm install` fails, and the fix is `pnpm patch framer-motion`, re-making the
+one-line change, then `pnpm patch-commit`. `performance-budgets.mjs` fails the
+push if any built page has an element at `opacity:0.00x`. See
+ENGINEERING-STANDARDS §9.4.
+
 ### 18. `/bridging-transitions` must not carry the site-wide COEP header
 
 `public/_headers` sets `Cross-Origin-Embedder-Policy: require-corp` on `/*`.
