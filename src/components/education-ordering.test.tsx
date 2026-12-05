@@ -1,7 +1,16 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { educationItems, honorsAndAffiliations, prerequisiteCourses } from '@/data/education';
+import { buildEducationCollections, foldEducationDetails } from '@/components/education/education-logic';
+
 import Education from './Education';
+
+const { sortedEducationItems: sortedItems } = buildEducationCollections(
+  educationItems,
+  prerequisiteCourses,
+  honorsAndAffiliations,
+);
 
 function isNonFinalizedStatus(status: string): boolean {
   return /in progress|planned|pending|tbd|enrolled|not started/i.test(status);
@@ -17,6 +26,36 @@ describe('education ordering contract', () => {
     expect(periods[1]).toBe('May 2023 - Jun 2026');
     expect(periods[2]).toBe('Aug 2023 - Jun 2024');
     expect(periods[3]).toBe('Aug 2017 - May 2021');
+  });
+
+  it('folds a long card\'s extra details behind a disclosure, and keeps them in the page', () => {
+    const { container } = render(<Education />);
+    const cards = Array.from(container.querySelectorAll('[data-testid^="education-card-"]'));
+
+    for (const [index, card] of cards.entries()) {
+      const item = sortedItems[index];
+      // Nothing is dropped: every line of the credential is in the card.
+      const shown = Array.from(card.querySelectorAll('li')).map((line) => line.textContent?.replace(/^•/, ''));
+      expect(shown).toEqual(item.details);
+
+      const disclosure = card.querySelector('details');
+      const { visible, folded } = foldEducationDetails(item.details);
+      if (folded.length === 0) {
+        expect(disclosure).toBeNull();
+        continue;
+      }
+      expect(disclosure).not.toBeNull();
+      expect(disclosure!.hasAttribute('open')).toBe(false);
+      expect(disclosure!.querySelectorAll('li')).toHaveLength(folded.length);
+      expect(card.querySelectorAll(':scope > ul > li')).toHaveLength(visible.length);
+      const summary = disclosure!.querySelector('summary');
+      expect(summary?.textContent).toContain(`Show ${folded.length} more`);
+      // The summary is the tap target on a phone.
+      expect(summary?.className).toContain('min-h-[44px]');
+    }
+
+    // The contract is not vacuous: today's longest card does fold.
+    expect(cards.some((card) => card.querySelector('details'))).toBe(true);
   });
 
   it('keeps non-finalized prerequisite coursework entries at the bottom', () => {

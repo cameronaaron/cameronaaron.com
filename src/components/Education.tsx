@@ -1,6 +1,10 @@
 import SectionHeader from '@/components/ui/SectionHeader';
 import { educationItems, prerequisiteCourses, honorsAndAffiliations } from '@/data/education';
-import { buildEducationCollections, formatGradeDisplay } from '@/components/education/education-logic';
+import {
+  buildEducationCollections,
+  foldEducationDetails,
+  formatGradeDisplay,
+} from '@/components/education/education-logic';
 
 // Server Component (no 'use client'): Education is display content — cards, a
 // prerequisite table, honor pills — with zero interactive state. It ships zero
@@ -11,6 +15,15 @@ import { buildEducationCollections, formatGradeDisplay } from '@/components/educ
 // off-screen paint, and the collections are sorted once here at BUILD time
 // (previously a client-side memoized call — pointless for static data that
 // never changes between renders). §5 render-path law.
+function EducationDetail({ detail }: { detail: string }) {
+  return (
+    <li className="text-muted-foreground text-sm flex gap-2">
+      <span className="text-foreground/30 mt-[2px]">•</span>
+      <span>{detail}</span>
+    </li>
+  );
+}
+
 export default function Education() {
   const { sortedEducationItems, sortedHonorsAndAffiliations, sortedPrerequisiteCourses, prerequisiteProgress } =
     buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
@@ -25,7 +38,9 @@ export default function Education() {
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-14">
-          {sortedEducationItems.map((item, index) => (
+          {sortedEducationItems.map((item, index) => {
+            const details = foldEducationDetails(item.details);
+            return (
             <article
               key={`${item.institution}-${item.credential}`}
               data-testid={`education-card-${index}`}
@@ -66,15 +81,34 @@ export default function Education() {
                 ) : null}
               </div>
               <ul className="space-y-2">
-                {item.details.map((detail) => (
-                  <li key={detail} className="text-muted-foreground text-sm flex gap-2">
-                    <span className="text-foreground/30 mt-[2px]">•</span>
-                    <span>{detail}</span>
-                  </li>
+                {details.visible.map((detail) => (
+                  <EducationDetail key={detail} detail={detail} />
                 ))}
               </ul>
+              {details.folded.length > 0 ? (
+                // A native disclosure: no script, nothing to hydrate, and the
+                // folded lines stay in the document for search engines and
+                // find-in-page (which opens it).
+                <details className="group mt-2">
+                  <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 [&::-webkit-details-marker]:hidden">
+                    <span className="mark-link">
+                      <span className="group-open:hidden">Show {details.folded.length} more</span>
+                      <span className="hidden group-open:inline">Show fewer</span>
+                    </span>
+                    <span aria-hidden="true" className="font-data text-muted-foreground transition-transform group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <ul className="space-y-2">
+                    {details.folded.map((detail) => (
+                      <EducationDetail key={detail} detail={detail} />
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
             </article>
-          ))}
+            );
+          })}
         </div>
 
         <div

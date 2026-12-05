@@ -270,6 +270,14 @@ style={{ y: backgroundY }}
 
 `Education.tsx` uses `sm:grid-cols-2 xl:grid-cols-4` because there are now **4** education items (LACCD, Elmbridge M.Ed., Elmbridge Certificate, Connecticut College). If the count changes, update the grid class accordingly. Contract tests assert the sorted order: LACCD first (`Sep 2025 - Dec 2026`), then Elmbridge M.Ed. (`May 2023 - Jun 2026`).
 
+The four cards share a row, so each is as tall as the tallest. A card shows
+its first four detail lines and folds the rest behind a native
+`<details>` ("Show 5 more"): `foldEducationDetails` in `education-logic.ts`.
+Before the fold, the nine-line LACCD card stretched the other three to
+1,293px around 293–541px of content (the row is 765px now). Put the lines a
+reader came for first in `details`; the fold never hides just one line, and
+`education-ordering.test.tsx` checks that every line is still in the page.
+
 ### 8. In-progress prerequisite courses show a pulsing cyan dot
 
 `Education.tsx` calls `isNonFinalizedCourseStatus(course.status)` to conditionally render an `.animate-ping` span in the status cell of the desktop prereq table. Contract tests in `education-ordering.test.tsx` assert that in-progress rows have this dot and completed rows do not. The same `animate-ping` pattern is used in `Certifications.tsx` for in-progress certification cards.

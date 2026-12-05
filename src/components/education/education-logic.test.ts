@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { educationItems, honorsAndAffiliations, prerequisiteCourses } from '@/data/education';
 import type { PrerequisiteCourse } from '@/data/education';
 import {
+  EDUCATION_DETAILS_VISIBLE,
   buildEducationCollections,
   calculatePrerequisiteProgress,
+  foldEducationDetails,
   formatGradeDisplay,
   isNonFinalizedCourseStatus,
   sortPrerequisiteCourses,
@@ -12,6 +14,48 @@ import {
 function makeCourse(overrides: Partial<PrerequisiteCourse>): PrerequisiteCourse {
   return { requirement: 'Req', course: 'Course', units: '3', grade: 'A', status: 'Completed', ...overrides };
 }
+
+describe('foldEducationDetails — one long card must not stretch the row', () => {
+  const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index + 1}`);
+
+  it('shows a short list whole', () => {
+    expect(foldEducationDetails(lines(2), 4)).toEqual({ visible: lines(2), folded: [] });
+    expect(foldEducationDetails([], 4)).toEqual({ visible: [], folded: [] });
+  });
+
+  it('shows the list whole when the fold would hide only one line', () => {
+    // The disclosure control is as tall as the line it would hide.
+    expect(foldEducationDetails(lines(5), 4)).toEqual({ visible: lines(5), folded: [] });
+  });
+
+  it('folds from the first line past the limit once two or more would hide', () => {
+    expect(foldEducationDetails(lines(6), 4)).toEqual({
+      visible: ['line 1', 'line 2', 'line 3', 'line 4'],
+      folded: ['line 5', 'line 6'],
+    });
+  });
+
+  it('loses and repeats nothing, in order', () => {
+    const { visible, folded } = foldEducationDetails(lines(9), 4);
+    expect([...visible, ...folded]).toEqual(lines(9));
+  });
+
+  it('defaults to the shared limit', () => {
+    expect(EDUCATION_DETAILS_VISIBLE).toBe(4);
+    expect(foldEducationDetails(lines(9)).visible).toHaveLength(EDUCATION_DETAILS_VISIBLE);
+    expect(foldEducationDetails(lines(9), 2).visible).toHaveLength(2);
+  });
+
+  it('keeps every credential\'s headline facts on the card', () => {
+    // The fold applies to the real data: only a card with six or more lines
+    // folds, and its first four lines are the ones a reader came for.
+    for (const item of educationItems) {
+      const { visible, folded } = foldEducationDetails(item.details);
+      expect(visible.length).toBeGreaterThanOrEqual(Math.min(item.details.length, EDUCATION_DETAILS_VISIBLE));
+      expect(folded.length === 0 || folded.length >= 2).toBe(true);
+    }
+  });
+});
 
 describe('education logic', () => {
   it('detects non-finalized course statuses from known keywords', () => {

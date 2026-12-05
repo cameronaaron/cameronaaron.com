@@ -37,6 +37,36 @@ export interface EducationCollections {
 
 const EMPTY_PILL_LINKS: EducationVerificationLink[] = [];
 
+/** How many detail lines an education card shows before the rest fold away. */
+export const EDUCATION_DETAILS_VISIBLE = 4;
+
+export interface FoldedDetails {
+  /** Always on the card. */
+  visible: string[];
+  /** Behind the card's disclosure; empty when the card shows everything. */
+  folded: string[];
+}
+
+/**
+ * Split a card's detail lines into the ones it always shows and the ones it
+ * folds behind a disclosure.
+ *
+ * The cards share a grid row, so each is as tall as the tallest. One card
+ * with nine lines beside cards with two to five left those three stretched
+ * to 1,293px around 293–541px of content (measured at 1440px, 2026-12). The
+ * fold keeps the row near the height of an ordinary card.
+ *
+ * A fold that would hide a single line shows it instead: the control would
+ * take the room the line needs.
+ */
+export function foldEducationDetails(
+  details: string[],
+  visibleCount: number = EDUCATION_DETAILS_VISIBLE,
+): FoldedDetails {
+  if (details.length <= visibleCount + 1) return { visible: details, folded: [] };
+  return { visible: details.slice(0, visibleCount), folded: details.slice(visibleCount) };
+}
+
 export function isNonFinalizedCourseStatus(status: string): boolean {
   // Stryker disable next-line MethodExpression: the match below is
   // `.includes(token)` (unanchored substring search), never an exact-equality
