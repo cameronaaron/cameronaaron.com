@@ -585,7 +585,7 @@ export default function Section() {
 
 **Staggered lists:** index-based delay, not a fixed duration: `transition={{ delay: i * 0.1 }}`.
 
-**Image handling:** `.avif` only for render-path images (measured 16–55% smaller than webp at equal quality; enforced by the asset-weight contract), referenced with a leading slash (`/images/profile-hero.avif`), via Next's `<Image>` with explicit `width`/`height`. Hero image gets `priority`; everything else lazy-loads by default.
+**Image handling:** `.avif` only for render-path images (measured 16–55% smaller than webp at equal quality; enforced by the asset-weight contract), referenced with a leading slash (`/images/profile-hero.avif`), via Next's `<Image>` with explicit `width`/`height`. The hero image gets `fetchPriority="high"` and `loading="eager"`, and **not** `priority`: that prop emits an unscoped `<link rel="preload" as="image">`, which made phones download the desktop portrait as well as their own (`performance-budgets.mjs` fails the push on any image preload without `media=`). Everything else lazy-loads by default.
 
 **Path alias:** `@/*` maps to `src/*` for all internal imports.
 

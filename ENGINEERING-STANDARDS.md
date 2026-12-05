@@ -2602,6 +2602,18 @@ the measurement on record:
   that Pages never matched. The sweep stays for any header preload added
   later, and a second one now rejects rule paths Pages cannot match. The
   lesson is §9.1's: a header rule is a claim until a response carries it.
+  **The same double download, by another door (2026-12-05):** the header
+  preload never reached a page, but `next/image`'s `priority` prop put
+  `<link rel="preload" as="image">` for the desktop portrait into the home
+  page's HTML with no media scope, so a phone fetched the 9.1KB desktop
+  file from the preload and the 5.3KB small one from `<picture><source>`.
+  The prop is removed: the `<img>` is in the server HTML where the preload
+  scanner finds it unaided, and `fetchPriority="high"` is what orders it.
+  Measured in a real browser against `/out` after the change: a 390px
+  viewport requests only the small file, a 1440px one only the large, and
+  the portrait is still the desktop LCP element. `performance-budgets.mjs`
+  now fails the push on any built page with an image preload that has no
+  `media=` (pinned by `asset-report-contract`).
   **Fonts too (2026-10-03):** next/font preloads a font on every route
   under the layout that declares it, so all six routes spent 64KB of
   first-wave bandwidth on Bricolage and Geist Mono. Only the home page

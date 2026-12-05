@@ -21,11 +21,13 @@ export default function ProfileImage({ src, alt }: ProfileImageProps) {
         width={800}
         height={800}
         className="h-full w-full object-cover"
-        priority
-        // `priority` alone does not emit the attribute under `unoptimized`
-        // static export (verified in /out) — without it the LCP image queues
-        // at default priority behind the async script wave. Explicit so the
-        // browser fetches it first.
+        // No `priority`/`preload` prop. Under `unoptimized` static export it
+        // does not emit fetchpriority on the <img> (verified in /out), and
+        // what it does emit is <link rel="preload" as="image"> for this
+        // desktop src with no media scope: a phone then downloads the desktop
+        // portrait from the preload and the small one from <source>. The
+        // <img> is in the server HTML, so the preload scanner finds it
+        // unaided; the two attributes below are what put it first in line.
         fetchPriority="high"
         loading="eager"
         sizes="(max-width: 639px) 208px, (max-width: 767px) 272px, 352px"

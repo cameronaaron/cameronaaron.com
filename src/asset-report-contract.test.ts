@@ -89,6 +89,18 @@ describe('asset reporting and build integrity', () => {
     expect(result.stderr).toContain(error);
   });
 
+  it('rejects an image preload with no media scope, and accepts a scoped one', () => {
+    // The exact element next/image `priority` put on the home page.
+    const unscoped = '<link rel="preload" href="/images/profile-hero.avif" as="image" fetchPriority="high"/>';
+    const rejected = run(fixture(unscoped + validHome));
+    expect(rejected.status).toBe(1);
+    expect(rejected.stderr).toContain('Unscoped image preload: out/index.html');
+
+    const scoped = unscoped.replace('as="image"', 'as="image" media="(min-width: 640px)"');
+    const fontPreload = '<link rel="preload" href="/_next/static/media/a.woff2" as="font" crossorigin=""/>';
+    expect(run(fixture(scoped + fontPreload + validHome)).stderr).not.toContain('Unscoped image preload');
+  });
+
   it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
     const root = fixture();
     writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');

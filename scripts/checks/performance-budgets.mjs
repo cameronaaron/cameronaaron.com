@@ -194,6 +194,24 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// An image preload is fetched by every viewport that reads the page. One
+// without a `media` scope beside a <picture> that serves phones a different
+// file makes a phone download both. next/image's `priority` prop emits exactly
+// that, and the home page shipped it until 2026-12 (the same defect §9.2
+// records for `Link:` headers, arriving by a different door).
+for (const htmlFile of htmlFiles) {
+  const html = readFileSync(htmlFile, 'utf8');
+  for (const [link] of html.matchAll(/<link\b[^>]*\brel="preload"[^>]*>/gi)) {
+    if (/\bas="image"/i.test(link) && !/\bmedia="/i.test(link)) {
+      errors.push(
+        `Unscoped image preload: out/${relative(outDir, htmlFile)} has ${link} — every viewport downloads it, ` +
+          'including ones whose <picture> source is a different file. Drop the preload (an <img> in the server ' +
+          'HTML needs only fetchPriority="high") or scope it with media=.',
+      );
+    }
+  }
+}
+
 // §9.1 shipped-artifact checks: these assert what the build EMITTED, not what
 // the source intended. Each exists because intent and emission disagreed once:
 // next/image's `priority` prop emits no fetchpriority under `unoptimized`
