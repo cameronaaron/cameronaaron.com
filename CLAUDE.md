@@ -531,6 +531,19 @@ Bot Fight Mode is turned off for the zone. `Cache-Control: no-transform`
 would also stop it and must not be used: on Pages it switches off
 compression (ENGINEERING-STANDARDS §9.4, measured).
 
+### 23. No `loading.tsx`, and no `<Suspense>` around server content
+
+A static page has nothing to wait for, but React honours a Suspense boundary
+anyway: the built HTML carries the fallback where the page should be, the
+page itself in a `<div hidden id="S:0">`, and a script that swaps them at
+least 300ms after the first paint. `app/loading.tsx` did that to every page
+until 2026-12-05. On a throttled phone visitors saw a spinner first, and the
+largest paint came 314ms late (1992 → 1678ms once it was deleted). Lighthouse's default
+simulation and an unthrottled browser both measured no difference; only
+applied network throttling shows it (ENGINEERING-STANDARDS §9.8).
+`performance-budgets.mjs` fails the push on any built page with a hidden
+streamed segment.
+
 ## Design system — "Daylight" (2026-11 redesign)
 
 The site is **light**. The owner's brief was that the previous dark theme

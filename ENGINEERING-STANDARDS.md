@@ -2990,3 +2990,41 @@ The general form: any step the deployed artifact depends on must be reachable
 from the command the *host* runs, and the host's command is configuration
 that lives outside the repository. If a build step is ever added again, add
 it inside `next build`, not beside it.
+
+### 9.8 `app/loading.tsx` put a spinner in front of every page (2026-12-05)
+
+A `loading.tsx` wraps its route segment in a Suspense boundary, and React's
+static render honours the boundary even when nothing inside it suspends. Every
+built page shipped the fallback ("Loading..." and a spinner) as its visible
+HTML, the real content in a `<div hidden id="S:0">` after it, and an inline
+`$RC` script near byte 378K of the 677K home page to swap them. React also
+throttles that reveal to 300ms after the first paint. A static export has no
+data to wait for, so the boundary did nothing but delay.
+
+**Two instruments said it cost nothing, and both were wrong for the same
+reason.** Lighthouse's default (Lantern, simulated) scored the two builds the
+same: LCP 3083 vs 3097ms. Its observed trace agreed (86 vs 88ms), because a
+local server delivers all 677KB before the first frame and the swap runs
+before anything paints. The cost exists only when HTML arrives in pieces, and
+neither instrument delivers it in pieces. Applied throttling
+(`--throttling-method=devtools`, a real slow-4G link and a 4× CPU) does, and
+it showed the spinner on every run. Median of five alternating runs, mobile:
+
+| | with `loading.tsx` | without |
+| --- | --- | --- |
+| First paint | 1607ms (the spinner) | 1678ms (the page) |
+| Largest paint | 1992ms | 1678ms |
+| Speed index | 1950ms | 1815ms |
+| Total blocking time | 98ms | 62ms |
+| Main-thread work | 1586ms | 1353ms |
+
+It surfaced by accident. A cross-document view transition is captured at the
+new page's first frame, and the capstone header it was meant to morph into
+measured 0×0 there: it was still in the hidden segment. Rule from §0.5,
+sharpened: **when a change is about how a page arrives, measure with the
+network applied, not simulated.**
+
+`performance-budgets.mjs` now fails any built page carrying a
+`<div hidden id="S:…">` segment, whatever put it there: a `loading.tsx`, or a
+`<Suspense>` around server content. Run against the old build, it failed all
+eight pages.

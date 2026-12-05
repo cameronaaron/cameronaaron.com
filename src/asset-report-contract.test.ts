@@ -145,6 +145,19 @@ describe('asset reporting and build integrity', () => {
     expect(clean.stderr).not.toContain('Scroll animation in a scroll container');
   });
 
+  it('rejects a page that ships its content hidden behind a Suspense fallback', () => {
+    // The exact shape app/loading.tsx made every page take (2026-12-05).
+    const streamed = '<!--$?--><template id="B:0"></template><p>Loading...</p><!--/$-->' +
+      '<div hidden id="S:0"><main>content</main></div><script>$RC("B:0","S:0")</script>';
+    const rejected = run(fixture(validHome + streamed));
+    expect(rejected.status).toBe(1);
+    expect(rejected.stderr).toContain('Streamed content: out/index.html ships 1 hidden segment(s)');
+
+    // React's empty `<div hidden>` for hoisted metadata is not content.
+    const metadataHolder = '<div hidden=""><!--$--><!--/$--></div><main>content</main>';
+    expect(run(fixture(validHome + metadataHolder)).stderr).not.toContain('Streamed content');
+  });
+
   it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
     const root = fixture();
     writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');

@@ -284,6 +284,25 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// A page must ship its content, not a placeholder and a promise. A Suspense
+// boundary (an app/loading.tsx is one around every page) makes React stream
+// the real content into a `<div hidden id="S:0">` and swap it in later with an
+// inline script, which it also throttles to 300ms after the first paint. A
+// static export has nothing to wait for, so the boundary only costs: until
+// 2026-12-05 every page painted a "Loading..." spinner first, the largest
+// paint came 314ms later on a throttled phone (1992 → 1678ms without it), and
+// a page transition captured the half-built page.
+for (const htmlFile of htmlFiles) {
+  const deferred = readFileSync(htmlFile, 'utf8').match(/<div hidden id="S:\d+">/g) ?? [];
+  if (deferred.length > 0) {
+    errors.push(
+      `Streamed content: out/${relative(outDir, htmlFile)} ships ${deferred.length} hidden segment(s) for React to swap in ` +
+        'after the first paint — a Suspense boundary (app/**/loading.tsx, or <Suspense> around server content) ' +
+        'is showing its fallback first. Remove the boundary; a static page has nothing to wait for.',
+    );
+  }
+}
+
 // §9.1 shipped-artifact checks: these assert what the build EMITTED, not what
 // the source intended. Each exists because intent and emission disagreed once:
 // next/image's `priority` prop emits no fetchpriority under `unoptimized`

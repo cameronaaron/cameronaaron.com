@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CHUNK_RELOAD_GUARD_KEY } from './error-boundary-logic';
 import ErrorBoundaryView from './error';
-import Loading from './loading';
 import NotFound, { metadata as notFoundMetadata } from './not-found';
 import Home from './page';
 import RootLayout, { metadata, viewport } from './layout';
@@ -49,10 +48,7 @@ describe('app shell coverage', () => {
     ]);
   });
 
-  it('renders loading, not found, and error states', () => {
-    render(<Loading />);
-    expect(screen.getByText('Loading...')).toBeTruthy();
-
+  it('renders not found and error states', () => {
     render(<NotFound />);
     expect(screen.getByText('Page Not Found')).toBeTruthy();
 

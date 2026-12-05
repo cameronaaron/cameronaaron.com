@@ -214,7 +214,6 @@ describe('mobile regression contract', () => {
     // as its content, not as tall as the viewport, so it has no fold to miss.
     for (const path of [
       'src/app/error.tsx',
-      'src/app/loading.tsx',
       'src/app/not-found.tsx',
     ]) {
       const source = read(path);
