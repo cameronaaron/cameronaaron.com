@@ -69,18 +69,7 @@ const PINNED_WITH_REASON: Record<string, string> = {
   // does not support TS 7.0"). Upstream tracking: typescript-eslint#10940.
   // Unpin when typescript-eslint ships TypeScript 7 support.
   typescript: 'typescript-eslint peers typescript <6.1.0; TS 7 breaks eslint',
-  // 2026-12-05: framer-motion 15.0.0 and 15.0.1 were published on 2026-12-04,
-  // inside pnpm's minimum release age, so the newest 15.x the supply-chain
-  // policy admits is the 15.0.0-alpha.0 prerelease — which is what
-  // `pnpm update --latest` installed. A prerelease of a new major of the
-  // animation library does not ship to the live site. Held on the newest 14.x.
-  // The test below fails the day pnpm offers a stable 15, so this entry cannot
-  // outlive the wait.
-  'framer-motion': 'the only 15.x past the minimum release age is a prerelease',
 };
-
-/** Pins that exist only because the offered "latest" is a prerelease. */
-const PINNED_UNTIL_STABLE = ['framer-motion'] as const;
 
 describe('dependency-freshness-contract — bleeding edge, zero CVEs', () => {
   it('pnpm outdated: zero stale packages — all deps must be at latest published version', () => {
@@ -101,16 +90,6 @@ describe('dependency-freshness-contract — bleeding edge, zero CVEs', () => {
       stale,
       `${stale.length} stale package(s) — run "pnpm update --latest" to fix:\n${stale.join('\n')}`,
     ).toHaveLength(0);
-
-    // A prerelease pin is over the moment the offered version is a stable one.
-    for (const name of PINNED_UNTIL_STABLE) {
-      const offered = report[name]?.latest ?? '';
-      expect(
-        offered === '' || offered.includes('-'),
-        `"${name}" is pinned only because its newest admitted release was a prerelease, and pnpm now offers ` +
-          `${offered} — run "pnpm update --latest ${name}" and delete its PINNED_WITH_REASON and PINNED_UNTIL_STABLE entries`,
-      ).toBe(true);
-    }
 
     // Self-cleaning check: every documented pin must still be doing work.
     for (const name of Object.keys(PINNED_WITH_REASON)) {
