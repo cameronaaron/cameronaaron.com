@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { buildNotFoundMetadata } from '@/data/metadata';
 
 export const metadata = buildNotFoundMetadata();
@@ -15,12 +14,12 @@ export default function NotFound() {
         <p className="text-muted-foreground mb-8">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.
         </p>
-        <Link
+        <a
           href="/"
           className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-6 py-2.5 text-sm font-semibold text-foreground transition hover:bg-primary/20 hover:border-primary/50"
         >
           ← Back home
-        </Link>
+        </a>
         <div className="mx-auto mt-6 h-px w-24 bg-gradient-to-r from-transparent via-success/40 to-transparent" />
       </div>
     </div>

@@ -505,6 +505,65 @@ describe('animation regression contract', () => {
     });
   });
 
+  describe('pages transition into each other, in CSS (2026-12)', () => {
+    // Cross-document view transitions: `@view-transition` in globals.css, no
+    // script. Two silent ways to lose them: the opt-in escapes the motion
+    // preference guard (a visitor who asked for less motion gets it anyway),
+    // or a link goes back to next/link, whose client-side navigation is not a
+    // document navigation and never transitions. A repeated name is the third
+    // way; that one only shows in the built pages, so performance-budgets.mjs
+    // sweeps /out for it.
+    const GUARD = /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{/g;
+
+    // Every `@view-transition` must sit inside a motion-preference guard.
+    const unguardedOptIns = (css: string): number => {
+      let total = css.split('@view-transition').length - 1;
+      for (const match of css.matchAll(GUARD)) {
+        let i = (match.index ?? 0) + match[0].length;
+        let depth = 1;
+        const start = i;
+        while (i < css.length && depth > 0) {
+          if (css[i] === '{') depth += 1;
+          else if (css[i] === '}') depth -= 1;
+          i += 1;
+        }
+        total -= css.slice(start, i - 1).split('@view-transition').length - 1;
+      }
+      return total;
+    };
+
+    it('every page opts in, and only inside the motion-preference guard', () => {
+      const globals = read('src/app/globals.css');
+      expect(globals).toMatch(/@view-transition\s*\{\s*navigation:\s*auto;?\s*\}/);
+      expect(unguardedOptIns(globals)).toBe(0);
+      // The check can fail: the same rule outside the guard is counted.
+      expect(unguardedOptIns(`${globals}\n@view-transition { navigation: auto; }`)).toBe(1);
+    });
+
+    it('no page links with next/link, so every navigation between pages is a document navigation', () => {
+      const offenders: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
+            if (/from\s+['"]next\/link['"]/.test(stripComments(readFileSync(full, 'utf8')))) offenders.push(full);
+          }
+        }
+      };
+      walk(resolve(process.cwd(), 'src'));
+      expect(offenders, 'use a plain <a href> between pages (globals.css, "Between pages")').toEqual([]);
+    });
+
+    it('the capstone card and the capstone header carry the one shared name', () => {
+      const globals = read('src/app/globals.css');
+      expect(globals).toMatch(/\.vt-capstone\s*\{\s*view-transition-name:\s*capstone;?\s*\}/);
+      for (const file of ['src/components/SelectedWork.tsx', 'src/app/capstone/page.tsx']) {
+        expect(read(file).match(/\bvt-capstone\b/g) ?? [], file).toHaveLength(1);
+      }
+    });
+  });
+
   it('every CSS @keyframes animates only compositor-friendly properties (2026-07)', () => {
     // A CSS animation that touches transform/opacity/filter runs on the
     // compositor thread — zero main-thread cost per frame, which is the entire

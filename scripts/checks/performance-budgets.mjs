@@ -303,6 +303,41 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// A view-transition-name must be unique on its page. Two elements with the
+// same name and the browser skips the whole transition between pages: no
+// error, no warning, only an instant swap where a morph should be. The names
+// are set by classes, so a component rendered twice (a card in a list) would
+// carry its name twice. The classes are read from the built CSS.
+const transitionNameClasses = new Set();
+for (const cssFile of cssFiles) {
+  for (const rule of readFileSync(cssFile, 'utf8').split('}')) {
+    const parts = rule.split('{');
+    if (parts.length < 2) continue;
+    if (!/(?:^|;)\s*view-transition-name\s*:\s*(?!none\b|auto\b|match-element\b)[\w-]+/.test(parts[parts.length - 1])) continue;
+    for (const selector of parts[parts.length - 2].split(',')) {
+      const single = /^\s*\.((?:\\.|[\w-])+)\s*$/.exec(selector);
+      if (single) transitionNameClasses.add(single[1].replace(/\\(.)/g, '$1'));
+    }
+  }
+}
+for (const htmlFile of htmlFiles) {
+  const html = readFileSync(htmlFile, 'utf8').replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
+  const counts = new Map();
+  for (const [, classList] of html.matchAll(/<[a-zA-Z][\w-]*\b[^>]*?\bclass="([^"]*)"/g)) {
+    for (const cls of classList.split(/\s+/)) {
+      if (transitionNameClasses.has(cls)) counts.set(cls, (counts.get(cls) ?? 0) + 1);
+    }
+  }
+  for (const [cls, count] of counts) {
+    if (count > 1) {
+      errors.push(
+        `Duplicate view-transition-name: out/${relative(outDir, htmlFile)} has ${count} elements with .${cls} — ` +
+          'the browser skips the whole page transition when a name repeats. Give the name to one element per page.',
+      );
+    }
+  }
+}
+
 // §9.1 shipped-artifact checks: these assert what the build EMITTED, not what
 // the source intended. Each exists because intent and emission disagreed once:
 // next/image's `priority` prop emits no fetchpriority under `unoptimized`

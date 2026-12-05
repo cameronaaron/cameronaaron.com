@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   academicVerificationResources,
   additionalCredentials,
@@ -63,18 +62,18 @@ export default function CredentialsPage() {
             A dedicated archive for non-clinical certifications, technical training records, and direct academic verification pages.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
+            <a
               href="/"
               className="inline-flex items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
             >
               Back to main portfolio
-            </Link>
-            <Link
+            </a>
+            <a
               href="/internet"
               className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-secondary"
             >
               View online features
-            </Link>
+            </a>
           </div>
         </div>
       </section>

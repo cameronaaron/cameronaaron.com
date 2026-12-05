@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { bridgingTransitions } from '@/data/bridgingTransitions';
 import { capstone } from '@/data/capstone';
 import { getPageUrl, SITE_URL } from '@/data/site';
@@ -143,12 +142,12 @@ export default function BridgingTransitionsPage() {
             >
               Open the playlist on YouTube
             </a>
-            <Link
+            <a
               href="/capstone"
               className="inline-flex min-h-[44px] items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
             >
               Read the full capstone
-            </Link>
+            </a>
           </div>
         </div>
       </section>
@@ -253,18 +252,18 @@ export default function BridgingTransitionsPage() {
           </figure>
 
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link
+            <a
               href="/"
               className="inline-flex min-h-[44px] items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
             >
               Back to main portfolio
-            </Link>
-            <Link
+            </a>
+            <a
               href="/credentials"
               className="inline-flex min-h-[44px] items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
             >
               View credential archive
-            </Link>
+            </a>
           </div>
         </div>
       </section>

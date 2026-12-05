@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { capstone } from '@/data/capstone';
 import { getPageUrl, SITE_URL } from '@/data/site';
 import { toYouTubeEmbedUrl } from './capstone-logic';
@@ -123,7 +122,7 @@ export default function CapstonePage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <section className="relative overflow-hidden border-b border-foreground/10 py-20">
+      <section className="vt-capstone relative overflow-hidden border-b border-foreground/10 py-20">
         <div className="container relative z-10 mx-auto px-6">
           <p className="mb-4 text-xs font-semibold text-primary">Capstone Defense</p>
           <h1 className="max-w-5xl font-display text-4xl font-medium leading-[1.08] text-foreground md:text-6xl">
@@ -145,12 +144,12 @@ export default function CapstonePage() {
               >
                 Watch Full YouTube Playlist
               </a>
-              <Link
+              <a
                 href="/"
                 className="inline-flex items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
               >
                 Back to main portfolio
-              </Link>
+              </a>
             </div>
           </div>
         </div>

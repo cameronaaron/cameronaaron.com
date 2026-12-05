@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { internetFeatures } from '@/data/internetFeatures';
 import { sortByDateDesc } from '@/data/dateOrdering';
 import { getPageUrl } from '@/data/site';
@@ -62,18 +61,18 @@ export default function InternetPage() {
             A curated index of speaking pages, media write-ups, project features, publication links, and profile pages.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
+            <a
               href="/"
               className="inline-flex items-center min-h-[44px] rounded-full border border-foreground/15 bg-surface px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
             >
               Back to main portfolio
-            </Link>
-            <Link
+            </a>
+            <a
               href="/credentials"
               className="inline-flex items-center rounded-lg border border-success/35 bg-success/10 px-4 py-2 text-sm font-semibold text-success transition hover:bg-success/20"
             >
               View credential archive
-            </Link>
+            </a>
           </div>
         </div>
       </section>

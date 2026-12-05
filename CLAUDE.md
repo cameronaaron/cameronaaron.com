@@ -592,6 +592,19 @@ were deleted on purpose. Do not bring them back unasked.
   animation measures it instead of the page (every skill bar once stopped at
   11%). Clip with `overflow-clip`; `performance-budgets.mjs` sweeps every
   built page for the case.
+- **Pages move into each other.** Every page opts in to cross-document view
+  transitions (`@view-transition`, inside the motion-preference guard), so
+  following a link cross-fades, and the capstone card on the home page opens
+  into the header of `/capstone` (both carry `.vt-capstone`). It needs three
+  things, each enforced: links between pages are plain `<a href>`, never
+  `next/link`, whose client-side navigation gets no transition
+  (`animation-regression-contract`; the ESLint rule that asks for `next/link`
+  is off on purpose); a transition name appears once per page, or the
+  browser skips the whole transition (`performance-budgets.mjs` counts them
+  in `/out`); and the page's content is in the HTML at its first frame, not
+  streamed in behind a fallback (constraint #23: the morph had nothing to
+  land on until `loading.tsx` went). Speculation rules prerender the
+  destination, so a full navigation costs no more than a client-side one.
 - **Nothing floats over the page unless it is on a list.** A
   `position: fixed` control covers whatever scrolls under it. Two pills
   ("Shortcuts", "Search") sat fixed in the bottom-left corner on top of the

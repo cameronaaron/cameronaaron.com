@@ -14,7 +14,7 @@ export default function SelectedWork() {
         </div>
 
         <div className="selected-work-grid">
-          <a className="work-door work-door-film" href="/capstone" aria-labelledby="work-film-title" aria-describedby="work-film-description">
+          <a className="work-door work-door-film vt-capstone" href="/capstone" aria-labelledby="work-film-title" aria-describedby="work-film-description">
             <div className="work-door-top"><span>01 / Education &amp; storytelling</span><span className="work-door-arrow" aria-hidden="true">↗</span></div>
             <div className="work-film-art" aria-hidden="true">
               <span className="work-film-frame work-film-frame-back" />

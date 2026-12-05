@@ -158,6 +158,29 @@ describe('asset reporting and build integrity', () => {
     expect(run(fixture(validHome + metadataHolder)).stderr).not.toContain('Streamed content');
   });
 
+  it('rejects a view-transition-name that repeats on a page, which silently skips the transition', () => {
+    // Minified the way the build emits it: the name sits inside a media block.
+    const css = '@media (prefers-reduced-motion:no-preference){.vt-capstone{view-transition-name:capstone}}' +
+      '.vt-off{view-transition-name:none}';
+    const withCss = (home: string) => {
+      const root = fixture(validHome + home);
+      writeFileSync(join(root, 'out', '_next', 'static', 'chunks', 'site.css'), css);
+      return run(root);
+    };
+
+    const repeated = withCss('<a class="work-door vt-capstone">a</a><a class="vt-capstone work-door">b</a>');
+    expect(repeated.status).toBe(1);
+    expect(repeated.stderr).toContain('Duplicate view-transition-name: out/index.html has 2 elements with .vt-capstone');
+
+    // Once per page is the design; `none` names nothing, and a name the
+    // payload script merely mentions is not an element.
+    const clean = withCss(
+      '<a class="vt-capstone">a</a><i class="vt-off"></i><i class="vt-off"></i>' +
+        '<script>self.__next_f.push(["class=\\"vt-capstone\\""])</script>',
+    );
+    expect(clean.stderr).not.toContain('Duplicate view-transition-name');
+  });
+
   it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
     const root = fixture();
     writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');

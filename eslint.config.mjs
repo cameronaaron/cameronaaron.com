@@ -28,7 +28,14 @@ export default defineConfig([
       'react/no-direct-mutation-state': 'off',
       'react/no-render-return-value': 'off',
       'react/no-string-refs': 'off',
-      'react/require-render-return': 'off'
+      'react/require-render-return': 'off',
+      // The opposite of this site's design. Links between pages are plain
+      // anchors so each navigation is a document navigation and plays the
+      // cross-document view transition (globals.css, "Between pages");
+      // next/link's client-side navigation plays none. Speculation rules
+      // prerender the destination, so a full navigation is not slower.
+      // animation-regression-contract fails any next/link import instead.
+      '@next/next/no-html-link-for-pages': 'off'
     }
   },
   {
