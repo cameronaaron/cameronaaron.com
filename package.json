@@ -81,7 +81,8 @@
     "lighthouse:mobile": "lighthouse http://localhost:3000 --form-factor=mobile --screenEmulation.mobile --view",
     "measure:scroll-cost": "node scripts/checks/measure-scroll-cost.mjs",
     "check:coep-embed": "node scripts/checks/coep-youtube-embed-probe.mjs",
-    "check:repos": "node scripts/checks/check-repo-visibility.mjs"
+    "check:repos": "node scripts/checks/check-repo-visibility.mjs",
+    "check:pq": "node scripts/checks/verify-post-quantum-tls.mjs"
   },
   "dependencies": {
     "framer-motion": "^15.0.1",
