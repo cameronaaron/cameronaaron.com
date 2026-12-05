@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { policyProblems } from '../generate/generate-content-security-policy.mjs';
 
 const root = process.cwd();
 const outDir = resolve(root, 'out');
@@ -173,6 +174,22 @@ for (const chunkSrc of modernScriptChunks) {
         `polyfill-module.js (vercel/next.js#86785). The pnpm patch (patches/next@*.patch) that ` +
         `strips it has stopped applying — check "next"'s resolved version against ` +
         `pnpm-workspace.yaml's patchedDependencies key and re-run "pnpm patch next@<version>".`,
+    );
+  }
+}
+
+// Every page must carry the Content-Security-Policy the build stamps into it,
+// and that policy must still describe the page. Read from /out because that
+// is where the two can part ways: a build that ran `next build` without the
+// stamping step ships no policy at all (the site still works, so nothing else
+// notices), and anything that edits an inline script after its hash was taken
+// ships a page whose own policy blocks it.
+for (const htmlFile of htmlFiles) {
+  for (const problem of policyProblems(readFileSync(htmlFile, 'utf8'))) {
+    errors.push(
+      `Content-Security-Policy: out/${relative(outDir, htmlFile)} — ${problem}. ` +
+        'The `build` script must run scripts/generate/generate-content-security-policy.mjs after `next build`, ' +
+        'and nothing may rewrite the HTML afterwards.',
     );
   }
 }

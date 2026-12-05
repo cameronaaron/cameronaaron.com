@@ -36,7 +36,7 @@
   "scripts": {
     "prepare": "simple-git-hooks",
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/generate/generate-content-security-policy.mjs",
     "preview": "wrangler dev",
     "deploy:prod": "pnpm run deploy:pages:prod",
     "deploy:pages:prod": "pnpm run test:freshness && pnpm run test:performance && pnpm run test:interaction-latency && wrangler pages deploy out --project-name cameronaaronsite --branch=master",

@@ -5,20 +5,27 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { injectPolicy } from '../scripts/generate/generate-content-security-policy.mjs';
 
 const script = resolve('scripts/checks/performance-budgets.mjs');
 const fixtures: string[] = [];
 const validHome = '<img src="/images/profile-hero.avif" fetchPriority="high">' +
   '<script type="speculationrules">{"prefetch":[],"prerender":[]}</script>';
 
+/** A page as the build leaves it: a head, a body, and its policy stamped in. */
+function builtPage(body = '') {
+  return injectPolicy(`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${body}</body></html>`);
+}
+
 function fixture(home = validHome) {
   const root = mkdtempSync(join(tmpdir(), 'asset-report-'));
   fixtures.push(root);
   mkdirSync(join(root, 'out', '_next', 'static', 'chunks'), { recursive: true });
-  for (const name of ['capstone.html', 'credentials.html', 'internet.html', 'bridging-transitions.html', 'sw.js']) {
-    writeFileSync(join(root, 'out', name), '');
+  for (const name of ['capstone.html', 'credentials.html', 'internet.html', 'bridging-transitions.html']) {
+    writeFileSync(join(root, 'out', name), builtPage());
   }
-  writeFileSync(join(root, 'out', 'index.html'), home);
+  writeFileSync(join(root, 'out', 'sw.js'), '');
+  writeFileSync(join(root, 'out', 'index.html'), builtPage(home));
   return root;
 }
 
@@ -36,8 +43,9 @@ describe('asset reporting and build integrity', () => {
     const root = fixture();
     // Incompressible payload crosses the former raw AND gzip ceilings.
     const large = randomBytes(2_000_000).toString('hex');
-    writeFileSync(join(root, 'out', 'index.html'), validHome + large);
-    for (const name of ['large.html', 'large.js', 'large.css', 'large.avif', 'sw.js']) {
+    writeFileSync(join(root, 'out', 'index.html'), builtPage(validHome + large));
+    writeFileSync(join(root, 'out', 'large.html'), builtPage(large));
+    for (const name of ['large.js', 'large.css', 'large.avif', 'sw.js']) {
       writeFileSync(join(root, 'out', name), large);
     }
     mkdirSync(join(root, 'public'));
@@ -76,6 +84,24 @@ describe('asset reporting and build integrity', () => {
     const result = run(fixture(home));
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(error);
+  });
+
+  it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
+    const root = fixture();
+    writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');
+    const result = run(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Content-Security-Policy: out/capstone.html');
+    expect(result.stderr).toContain('found 0');
+  });
+
+  it('rejects a page whose inline script changed after its policy was stamped', () => {
+    const root = fixture();
+    const stamped = builtPage('<script>start()</script>');
+    writeFileSync(join(root, 'out', 'capstone.html'), stamped.replace('start()', 'somethingElse()'));
+    const result = run(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('1 inline script(s) are not covered by a hash');
   });
 
   it.each([

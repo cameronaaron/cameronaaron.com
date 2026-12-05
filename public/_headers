@@ -27,15 +27,38 @@
   Cross-Origin-Resource-Policy: cross-origin
 
 # Security headers for all pages
+#
+# Content-Security-Policy arrives in two halves that the browser intersects.
+# This header carries the directives a <meta> policy is not allowed to carry
+# (frame-ancestors) plus the ones that never vary. The script/style/connect
+# half is stamped into each page by
+# scripts/generate/generate-content-security-policy.mjs, because it lists a
+# SHA-256 per inline script and those exceed the 2,000-character line limit
+# here. This half must never name default-src or script-src: a header policy
+# with no hashes would block every inline script the page's own policy allows.
+#
+# X-XSS-Protection is 0 on purpose. The header only ever drove the XSS
+# auditors in Internet Explorer and old WebKit, and `1; mode=block` let an
+# attacker switch off chosen scripts on the page. Every current browser has
+# removed the auditor; OWASP's guidance is to send 0 so a legacy one stays off.
+#
+# There is deliberately no `Cache-Control: no-transform` here. It would stop
+# Cloudflare's edge appending its own scripts to each page (an email-decode
+# script, the Web Analytics beacon and, with Bot Fight Mode on, an inline
+# bot-detection bootstrap). It also switches off compression: measured on a
+# Pages preview deployment (2026-12-04), the home page went from 63KB of
+# Brotli to 609KB on the wire and the largest chunk from 71KB to 228KB.
+# ENGINEERING-STANDARDS §9.4 records it.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=()
-  X-XSS-Protection: 1; mode=block
+  X-XSS-Protection: 0
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # HTML files with smart caching and link prefetch
 /*.html

@@ -201,6 +201,7 @@ src/repo-visibility-contract.test.ts         # GitHub repo links follow the visi
 src/poster-artifact-contract.test.ts         # served poster PDFs byte-pinned; their QR resolves to their own page
 src/video-duration-contract.test.ts          # declared video runtimes match what YouTube actually reports
 src/headers-integrity-contract.test.ts       # security+caching headers pinned, preload targets exist
+src/content-security-policy-contract.test.ts # per-page script hashes match the spec vector; no unsafe-inline/eval; build stamps the policy
 src/components/animation-regression-contract.test.ts  # animation anti-patterns
 src/components/mobile-regression-contract.test.tsx    # mobile tap targets, safe areas
 src/app/section-reveal-bfcache.test.ts  # bfcache blank-screen regression
@@ -462,6 +463,46 @@ strangers who never opted into third-party tracking by walking past a poster,
 and conference wifi is the worst case for loading a ~500KB player nobody asked
 for. Don't "simplify" it into a bare iframe.
 
+### 22. Every inline script is allowed by hash, so nothing may add one after the build
+
+The site has a Content-Security-Policy with no `'unsafe-inline'` and no
+`'unsafe-eval'` for scripts. A static export cannot mint a nonce per request,
+so `pnpm run build` runs
+`scripts/generate/generate-content-security-policy.mjs` straight after
+`next build`: it hashes each page's inline scripts (78 on the home page —
+React's flight payload) and writes the list into that page as
+`<meta http-equiv="Content-Security-Policy">`. The hashes cannot go in
+`public/_headers`, which caps a line at 2,000 characters. `_headers` carries
+the other half (`frame-ancestors`, which a meta policy may not set). The
+browser enforces both.
+
+What follows from that:
+
+- **No inline event handlers** (`onclick="…"`) and no `javascript:` URLs,
+  in components or in `public/*.html`. The stamping step refuses to build a
+  page that has one.
+- **A new third-party host needs an entry** in `FETCH_DIRECTIVES` in that
+  script, with the reason beside it. Today there are two: Cloudflare Web
+  Analytics and the `youtube-nocookie` frame on `/bridging-transitions`.
+- **Nothing may rewrite the HTML in `/out` after the stamp.** A changed inline
+  script no longer matches its hash and the page blocks its own hydration.
+  `performance-budgets.mjs` re-reads every built page on pre-push and fails on
+  a missing policy or an uncovered script.
+- **The header half must never name `default-src` or `script-src`.** Two
+  policies intersect, and a header one has no hashes.
+- **`next dev` shows none of this**: it sends no `_headers` and stamps
+  nothing. Check policy changes against `pnpm run build` then
+  `wrangler pages dev out`, in a real browser, with the console open.
+
+One thing is outside the repository. The zone has Bot Fight Mode on, and
+Cloudflare appends an inline bootstrap (`window.__CF$cv$params=…`) to every
+page at the edge. Its text changes per request, so it cannot be hashed, and
+the browser refuses it: one console error per page on the live domain, and
+nothing else, because the site does not depend on that script. It stops when
+Bot Fight Mode is turned off for the zone. `Cache-Control: no-transform`
+would also stop it and must not be used: on Pages it switches off
+compression (ENGINEERING-STANDARDS §9.4, measured).
+
 ## Design system — "Daylight" (2026-11 redesign)
 
 The site is **light**. The owner's brief was that the previous dark theme
@@ -567,7 +608,7 @@ Root `<head>` metadata (OpenGraph `type: "profile"`, the `SEO_KEYWORDS` catalog,
 
 WCAG 2.1 AA: keyboard navigation, screen-reader compatibility, skip-to-content link, proper heading hierarchy, visible focus states, `prefers-reduced-motion` support — enforced by `wcag-contract.test.tsx` and `a11y-regressions.test.tsx`.
 
-All security/caching headers live in `public/_headers` (there is no `middleware.ts` — this is a static export with no server runtime), pinned by `src/headers-integrity-contract.test.ts`: HSTS with preload, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, COOP/COEP, a restrictive `Permissions-Policy`. No `Content-Security-Policy` header is currently set — don't assume one exists. Static assets cache for 1 year immutable; HTML uses `must-revalidate`.
+All security/caching headers live in `public/_headers` (there is no `middleware.ts` — this is a static export with no server runtime), pinned by `src/headers-integrity-contract.test.ts`: HSTS with preload, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, COOP/COEP, a restrictive `Permissions-Policy`, `X-XSS-Protection: 0` (the legacy auditor stays off; `1; mode=block` was itself exploitable) and the header half of the Content-Security-Policy. The other half is stamped into every page at build time; see constraint #22. Static assets cache for 1 year immutable; HTML uses `must-revalidate`.
 
 ## Common pitfalls
 

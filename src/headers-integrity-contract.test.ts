@@ -48,6 +48,39 @@ describe('headers-integrity-contract — security headers on every page', () => 
     expect(site).toMatch(/Permissions-Policy: .*camera=\(\)/);
   });
 
+  it('sends the half of the Content-Security-Policy that a <meta> cannot carry', () => {
+    // The script/style half is stamped into each page at build time
+    // (content-security-policy-contract). frame-ancestors is ignored in a
+    // meta policy, so it has to be a header.
+    expect(site).toMatch(/Content-Security-Policy: .*frame-ancestors 'none'/);
+    expect(site).toMatch(/Content-Security-Policy: .*object-src 'none'/);
+  });
+
+  it('keeps the legacy XSS auditor switched off', () => {
+    // `1; mode=block` let an attacker disable chosen scripts in the browsers
+    // that still had an auditor. 0 is the only safe value to send.
+    expect(site).toContain('X-XSS-Protection: 0');
+    expect(HEADERS).not.toMatch(/X-XSS-Protection:\s*1/);
+  });
+
+  it('never sends no-transform, which switches off compression on Pages', () => {
+    // Measured on a preview deployment (2026-12-04): with
+    // `Cache-Control: no-transform` the home page was served as 609KB of
+    // identity-encoded HTML instead of 63KB of Brotli, and the largest chunk
+    // as 228KB instead of 71KB. It is tempting because it also stops the
+    // edge injecting its scripts; ENGINEERING-STANDARDS §9.4 has the row.
+    const sent = HEADERS.split('\n').filter((line) => !line.trimStart().startsWith('#')).join('\n');
+    expect(sent).not.toMatch(/no-transform/i);
+  });
+
+  it('sets no Cache-Control on /*, which would replace the default every page relies on', () => {
+    // Pages serves HTML as `public, max-age=0, must-revalidate` on its own.
+    // A Cache-Control line here does not add to that, it replaces it:
+    // measured locally and on a preview, `/` came back with only the value
+    // set in this block.
+    expect(site).not.toMatch(/^Cache-Control:/m);
+  });
+
   // /bridging-transitions is the QR-code destination printed on the SNS26
   // poster and its whole purpose is an embedded YouTube playlist. Measured in
   // a real Chrome (scripts/checks/coep-youtube-embed-probe.mjs): under the
