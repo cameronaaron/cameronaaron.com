@@ -1,6 +1,5 @@
 'use client';
 
-import { AnimatePresence, m, useScroll, useSpring } from 'framer-motion';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { navItems, type NavItem } from '@/data/navigation';
@@ -27,20 +26,14 @@ const DesktopNavLink = memo(function DesktopNavLink({
   return (
     <a
       href={item.href}
-      className={`relative inline-block whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-medium transition-colors ${
-        isActive ? 'text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
+      className={`nav-link relative inline-block whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-medium transition-colors ${
+        isActive ? '' : 'text-muted-foreground hover:text-foreground'
       }`}
       aria-current={isActive ? 'page' : undefined}
     >
-      {/* The highlighter marks where you are; it slides between links
-          (shared layoutId) rather than blinking from one to the next. */}
-      {isActive ? (
-        <m.span
-          layoutId="active-nav-pill"
-          className="absolute inset-0 rounded-full bg-accent"
-          transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.4 }}
-        />
-      ) : null}
+      {/* The highlighter behind the active link is the list's ::after,
+          anchored to whichever link carries aria-current (.nav-links in
+          globals.css), so it slides between links with no script. */}
       <span className="relative z-10">{item.name}</span>
     </a>
   );
@@ -62,20 +55,18 @@ const MobileNavLink = memo(function MobileNavLink({
   onNavigate: () => void;
 }) {
   return (
-    <m.a
+    <a
       href={item.href}
       onClick={onNavigate}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03 }}
-      className={`min-h-[44px] rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors ${
+      style={{ animationDelay: `${index * 30}ms` }}
+      className={`panel-in min-h-[44px] rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition-colors ${
         isActive
           ? 'border-transparent bg-accent text-accent-foreground'
           : 'border-foreground/10 bg-surface text-muted-foreground hover:text-foreground active:bg-muted'
       }`}
     >
       {item.name}
-    </m.a>
+    </a>
   );
 });
 
@@ -83,12 +74,6 @@ export default function Navigation() {
   const isScrolled = useScrollPosition(50);
   const [activeHref, setActiveHref] = useState(navItems[0]?.href ?? '#home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
 
   useEffect(() => {
     const updateActiveSection = () => {
@@ -157,11 +142,8 @@ export default function Navigation() {
 
   return (
     <>
-      {/* Scroll Progress Bar */}
-      <m.div
-        className="fixed top-0 left-0 right-0 h-0.5 bg-primary origin-left z-[60]"
-        style={{ scaleX }}
-      />
+      {/* Reading progress: a CSS scroll timeline (.reading-progress). */}
+      <div className="reading-progress fixed top-0 left-0 right-0 h-0.5 bg-primary z-[60]" aria-hidden="true" />
 
       <nav
         className={`fixed top-0 left-0 right-0 z-50 border-b transition-colors duration-300 ${
@@ -188,7 +170,7 @@ export default function Navigation() {
               {activeNavLabel}
             </div>
 
-            <nav className="hidden lg:ml-auto lg:flex items-center gap-0.5" aria-label="Primary navigation">
+            <nav className="nav-links hidden lg:ml-auto lg:flex items-center gap-0.5" aria-label="Primary navigation">
               {navItems.map((item) => (
                 <DesktopNavLink key={item.href} item={item} isActive={activeHref === item.href} />
               ))}
@@ -200,47 +182,31 @@ export default function Navigation() {
             <CommandPalette />
 
             <div className="flex items-center lg:hidden">
-              <m.button
+              <button
                 type="button"
                 onClick={() => setMobileMenuOpen((open) => !open)}
-                whileTap={{ scale: 0.92 }}
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 bg-surface text-foreground transition-colors hover:border-foreground/45"
+                className="lift relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 bg-surface text-foreground hover:border-foreground/45"
                 aria-expanded={mobileMenuOpen}
                 aria-controls={mobileMenuOpen ? 'mobile-nav-panel' : undefined}
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               >
                 <span className="sr-only">{mobileMenuOpen ? 'Close menu' : 'Open menu'}</span>
-                <span className="relative block h-3.5 w-5" aria-hidden="true">
-                  <m.span
-                    className="absolute left-0 top-0 h-[2px] w-full origin-center rounded-full bg-current"
-                    animate={mobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                  />
-                  <m.span
-                    className="absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current"
-                    animate={mobileMenuOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
-                    transition={{ duration: 0.18 }}
-                  />
-                  <m.span
-                    className="absolute bottom-0 left-0 h-[2px] w-full origin-center rounded-full bg-current"
-                    animate={mobileMenuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                  />
+                {/* Three lines that fold into a cross from aria-expanded
+                    (.menu-icon in globals.css). */}
+                <span className="menu-icon relative block h-3.5 w-5" aria-hidden="true">
+                  <span className="menu-line-top absolute left-0 top-0 h-[2px] w-full origin-center rounded-full bg-current" />
+                  <span className="menu-line-middle absolute left-0 top-1/2 h-[2px] w-full -translate-y-1/2 rounded-full bg-current" />
+                  <span className="menu-line-bottom absolute bottom-0 left-0 h-[2px] w-full origin-center rounded-full bg-current" />
                 </span>
-              </m.button>
+              </button>
             </div>
           </div>
         </div>
 
-        <AnimatePresence>
           {mobileMenuOpen ? (
-            <m.div
+            <div
               id="mobile-nav-panel"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="border-t border-foreground/10 lg:hidden pb-[env(safe-area-inset-bottom)]"
+              className="overlay-in border-t border-foreground/10 lg:hidden pb-[env(safe-area-inset-bottom)]"
             >
               <div className="container mx-auto px-6 py-4">
                 <div className="grid grid-cols-2 gap-2">
@@ -255,9 +221,8 @@ export default function Navigation() {
                   ))}
                 </div>
               </div>
-            </m.div>
+            </div>
           ) : null}
-        </AnimatePresence>
         </div>
       </nav>
     </>

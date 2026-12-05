@@ -84,8 +84,16 @@ describe('BackToTop', () => {
   });
 
   it('honours prefers-reduced-motion by using instant scroll', async () => {
-    const fm = await import('framer-motion');
-    const spy = vi.spyOn(fm, 'useReducedMotion').mockReturnValue(true);
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
 
     render(<BackToTop threshold={0} />);
     act(() => setScroll(700));
@@ -93,6 +101,6 @@ describe('BackToTop', () => {
     fireEvent.click(screen.getByTestId('back-to-top'));
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
 
-    spy.mockRestore();
+    window.matchMedia = realMatchMedia;
   });
 });

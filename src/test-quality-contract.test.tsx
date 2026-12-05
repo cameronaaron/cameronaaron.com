@@ -12,27 +12,19 @@
  *
  *   1. A repo-wide sweep bans always-true assertion receivers in every test
  *      file, present and future.
- *   2. The shared framer-motion mock's fidelity is verified END-TO-END here
- *      through the real `framer-motion` import — the original inline mock
- *      silently froze useTransform at creation for months, and because
- *      nothing tested the mock, nothing could catch it. If the mock ever
- *      regresses to frozen/non-clamping behavior, this fails.
- *   3. Local per-file `vi.mock('framer-motion')` declarations are pinned to
- *      a documented registry: a local mock silently opts its whole file out
- *      of the shared mock's fidelity (exactly how a style assertion
- *      silently couldn't work in hero-coverage.test.tsx), so adding one is
- *      a decision on record, not a default.
- *   4. Rendered-text queries (getByText/getAllByText/etc.) may not use a
+ *   2. The shared test environment is pinned: a host with few cores once
+ *      flipped every tier-gated branch off in CI while passing locally.
+ *      (Until 2026-12 this item also verified the shared framer-motion mock;
+ *      the library left the site, and the mock with it.)
+ *   3. Rendered-text queries (getByText/getAllByText/etc.) may not use a
  *      wildcard (`.*`/`.+`) regex — a mutant that changes what's between the
  *      anchors, or a query that matches unrelated concatenated content, can
  *      still satisfy it. Prefer an exact string or a precise boundary regex.
  */
-import React from 'react';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { m, motion, useMotionValue, useTransform } from 'framer-motion';
 
 import {
   LOW_HARDWARE_CORES_THRESHOLD,
@@ -121,45 +113,9 @@ describe('test-quality-contract — no assertion that cannot fail', () => {
       `wildcard regex(es) in a rendered-text query — these pass regardless of what's between the anchors:\n${offenders.join('\n')}`,
     ).toEqual([]);
   });
-
-  it('local framer-motion mocks are a documented decision, not a default', () => {
-    // A file-local vi.mock('framer-motion') replaces the shared interpolating
-    // mock for that entire file — motion-math and style assertions silently
-    // stop working there. Every declaration must be registered here with the
-    // reason it exists. Prefer the shared mock for new files.
-    const LOCAL_FRAMER_MOCKS: Record<string, string> = {
-      'src/app/pages-coverage.test.tsx': 'pre-dates the shared mock; bespoke shim tailored to whole-page renders',
-      'src/components/sections-coverage.test.tsx': 'pre-dates the shared mock; bespoke shim for section-level branch coverage',
-    };
-
-    // Skip self: this file MENTIONS the declaration string (registry docs,
-    // failure hints) without ever declaring a mock.
-    const self = join(SRC, 'test-quality-contract.test.tsx');
-    const declaring = listTestFiles()
-      .filter((file) => file !== self && readFileSync(file, 'utf8').includes("vi.mock('framer-motion'"))
-      .map((file) => file.replace(`${resolve(process.cwd())}/`, ''));
-
-    const unregistered = declaring.filter((file) => !(file in LOCAL_FRAMER_MOCKS));
-    expect(
-      unregistered,
-      `unregistered local framer-motion mock(s) — prefer the shared vitest.setup.ts mock; if a local one is genuinely needed, add a reasoned LOCAL_FRAMER_MOCKS entry:\n${unregistered.join('\n')}`,
-    ).toEqual([]);
-
-    // Self-cleaning: registry entries must still be doing work.
-    for (const registered of Object.keys(LOCAL_FRAMER_MOCKS)) {
-      expect(declaring, `LOCAL_FRAMER_MOCKS["${registered}"] no longer declares a local mock — delete the entry`).toContain(
-        registered,
-      );
-    }
-  });
 });
 
-describe('test-quality-contract — the shared motion mock stays faithful', () => {
-  it('vitest.setup.ts builds its mock from the unit-tested motion-mock module', () => {
-    const setup = readFileSync(resolve(process.cwd(), 'vitest.setup.ts'), 'utf8');
-    expect(setup).toContain("from './src/test-utils/motion-mock'");
-  });
-
+describe('test-quality-contract — the shared test environment stays faithful', () => {
   it('the default test environment reports hardware above the low-hardware thresholds', () => {
     // Regression: jsdom mirrors the REAL host's navigator.hardwareConcurrency
     // (unlike matchMedia, which vitest.setup.ts fully mocks), so this value is
@@ -182,66 +138,5 @@ describe('test-quality-contract — the shared motion mock stays faithful', () =
     const { result } = renderHook(() => usePerformanceProfile());
     expect(result.current.performanceTier).toBe('full');
     expect(result.current.shouldRenderHeavyEffects).toBe(true);
-  });
-
-  it('useTransform range form interpolates LIVE input — never a frozen snapshot', () => {
-    // The exact regression this guards: the pre-2026-07 inline mock returned
-    // outputRange[0] forever, making motion-math assertions unwritable.
-    const input = useMotionValue(0);
-    const output = useTransform(input, [0, 1], [10, -10]);
-
-    expect(output.get()).toBe(10);
-    input.set(0.5);
-    expect(output.get()).toBe(0);
-    input.set(0.9);
-    expect(output.get()).toBeCloseTo(-8);
-  });
-
-  it('useTransform clamps outside the input range, matching framer defaults', () => {
-    const input = useMotionValue(0);
-    const output = useTransform(input, [0, 1], [10, -10]);
-
-    input.set(-100);
-    expect(output.get()).toBe(10);
-    input.set(100);
-    expect(output.get()).toBe(-10);
-  });
-
-  it('useTransform function form re-runs its callback on every read', () => {
-    const a = useMotionValue(1);
-    const b = useMotionValue(2);
-    const sum = useTransform([a, b], ([va, vb]: number[]) => va + vb);
-
-    expect(sum.get()).toBe(3);
-    a.set(40);
-    expect(sum.get()).toBe(42);
-  });
-
-  it('style-bound motion values land in the DOM as live numbers', () => {
-    const opacity = useMotionValue(0.34);
-    const { container } = render(React.createElement(motion.div, { style: { opacity } }));
-
-    // Real framer writes computed numbers to the DOM; the mock must match,
-    // or component tests can only ever see "[object Object]".
-    expect((container.firstChild as HTMLElement).style.opacity).toBe('0.34');
-  });
-
-  it('a motion tag read during render keeps its DOM node across re-renders', () => {
-    // Real framer returns the same `m.article` on every access. The mock once
-    // minted a new component per read, so a component choosing its tag in
-    // render (ProjectCard's `as={isLinked ? m.a : m.article}`) remounted on
-    // every state change — a queried node went stale and a hover test's
-    // mousemove hit a detached element, leaving the handler uncovered.
-    function Toggle() {
-      const [on, setOn] = React.useState(false);
-      return React.createElement(m.article, { 'data-on': String(on), onMouseEnter: () => setOn(true) }, 'card');
-    }
-    render(React.createElement(Toggle));
-    const before = screen.getByText('card');
-    fireEvent.mouseEnter(before);
-
-    expect(screen.getByText('card')).toBe(before);
-    expect(before.getAttribute('data-on')).toBe('true');
-    expect(m.article).toBe(m.article);
   });
 });

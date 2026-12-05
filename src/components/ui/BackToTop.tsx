@@ -1,7 +1,7 @@
 'use client';
 
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { visitorPrefersReducedMotion } from '@/components/ui/scroll-to-section';
 
 interface BackToTopProps {
   /** Pixel scroll distance after which the button appears. */
@@ -10,7 +10,6 @@ interface BackToTopProps {
 
 export default function BackToTop({ threshold = 600 }: BackToTopProps) {
   const [visible, setVisible] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const evaluate = () => setVisible(window.scrollY > threshold);
@@ -22,41 +21,32 @@ export default function BackToTop({ threshold = 600 }: BackToTopProps) {
   const handleClick = () => {
     window.scrollTo({
       top: 0,
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      behavior: visitorPrefersReducedMotion() ? 'auto' : 'smooth',
     });
   };
 
   return (
-    <AnimatePresence>
-      {visible ? (
-        <m.button
-          key="back-to-top"
-          type="button"
-          onClick={handleClick}
-          initial={{ opacity: 0, y: 16, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.9 }}
-          transition={{ duration: 0.22, ease: 'easeOut' }}
-          whileHover={prefersReducedMotion ? undefined : { y: -3, scale: 1.05 }}
-          whileTap={{ scale: 0.94 }}
-          className="pointer-events-auto fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 bg-surface text-foreground shadow-sm transition-colors hover:border-foreground/45 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6"
-          aria-label="Scroll to top of page"
-          data-testid="back-to-top"
+    visible ? (
+      <button
+        type="button"
+        onClick={handleClick}
+        className="lift panel-in pointer-events-auto fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 bg-surface text-foreground shadow-sm hover:border-foreground/45 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6"
+        aria-label="Scroll to top of page"
+        data-testid="back-to-top"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-5 w-5"
+          aria-hidden="true"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-5 w-5"
-            aria-hidden="true"
-          >
-            <polyline points="6 15 12 9 18 15" />
-          </svg>
-        </m.button>
-      ) : null}
-    </AnimatePresence>
+          <polyline points="6 15 12 9 18 15" />
+        </svg>
+      </button>
+    ) : null
   );
 }

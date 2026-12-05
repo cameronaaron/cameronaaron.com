@@ -4,7 +4,6 @@ import StructuredData from "@/components/StructuredData";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import IframeTitleGuard from "@/components/ui/IframeTitleGuard";
-import MotionProvider from "@/components/ui/MotionProvider";
 import { buildRootMetadata, buildRootViewport, SPECULATION_RULES } from "@/data/metadata";
 
 // Body: Atkinson Hyperlegible Next, drawn by the Braille Institute so that
@@ -70,7 +69,7 @@ export default function RootLayout({
             This website requires JavaScript to be enabled for the best experience.
           </div>
         </noscript>
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   );

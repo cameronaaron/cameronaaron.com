@@ -16,6 +16,15 @@ import { createSectionScrollState, stepSectionScroll } from './section-scroll-lo
  * wheel, touch or key input hands the page straight back to the visitor.
  */
 
+/**
+ * Whether the visitor has asked for less motion, read at the moment it is
+ * needed (a click, a key press). Event handlers only: reading it during
+ * render would make the first client render differ from the build.
+ */
+export function visitorPrefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 const USER_INPUT_EVENTS = ['wheel', 'touchstart', 'keydown'] as const;
 
 let activeFrame = 0;

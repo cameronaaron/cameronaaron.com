@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { resolveHashElementId, shouldResetScrollPosition } from './smooth-scroll-logic';
 import { setActiveLenis } from './lenis-registry';
-import { cancelSectionScroll, scrollToSection } from './scroll-to-section';
+import { cancelSectionScroll, scrollToSection, visitorPrefersReducedMotion } from './scroll-to-section';
 
 export default function SmoothScroll() {
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function SmoothScroll() {
       const target = elementId ? document.getElementById(elementId) : null;
       if (!target) return;
       scrollToSection(target, {
-        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        reducedMotion: visitorPrefersReducedMotion(),
         issueInitialScroll: false,
       });
     };

@@ -702,10 +702,10 @@ Extract to a named const in the function body.
 
 Any component that does continuous or scheduled work — a `requestAnimationFrame`
 loop, a physics/canvas simulation, a game timer, a countdown — **must gate that
-work on actually being scrolled into view** (`useInView` from framer-motion:
-real IntersectionObserver, and the shared test mock already returns `true` so
-existing tests are unaffected; override with `mockReturnValue(false)` to test
-the off-screen branch). Off-screen work is not "cheap because it sleeps" — five
+work on actually being scrolled into view** (`useInView` from
+`src/hooks/useInView.ts`: one IntersectionObserver per caller, first-party
+since framer-motion left in 2026-12; `vitest.setup.ts` mocks it to `true`, so
+override with `mockReturnValue(false)` to test the off-screen branch). Off-screen work is not "cheap because it sleeps" — five
 idle-but-armed simulations still each pay listener registration, first-frame
 layout reads, and wake-on-mousemove churn during the exact window the page is
 trying to hydrate.
@@ -1659,15 +1659,11 @@ investigate that script before touching the config.
    passes). Worse, the shared framer-motion mock silently froze
    `useTransform` at creation time, which made real motion-math assertions
    *unwritable* — and because nothing tested the mock, nothing could catch
-   it. Both fixed structurally: the mock's math now lives in
-   `src/test-utils/motion-mock.ts` (a first-class, unit-tested module —
-   lazy computed values, clamped piecewise-linear interpolation, live style
-   resolution), and `test-quality-contract.test.tsx` (a) bans always-true
-   assertion receivers repo-wide, (b) re-verifies the assembled mock's
-   fidelity end-to-end through the real `framer-motion` import on every
-   run, and (c) pins every file-local `vi.mock('framer-motion')` to a
-   reasoned registry — a local mock silently opts its file out of shared-
-   mock fidelity, so it's a decision on record, not a default. Related
+   it. Fixed structurally at the time with a unit-tested mock module and a
+   contract re-verifying it end-to-end; both left with the library in
+   2026-12, and `test-quality-contract.test.tsx` still bans always-true
+   assertion receivers repo-wide. The general rule outlives them: a shared
+   mock is test infrastructure, and needs a test of its own. Related
    hygiene: when production code loses a path (ProfileImage's per-mousemove
    `getElementById` became a ref), delete or rewrite the test that mocked
    that path — a test faithfully exercising removed behavior is another
@@ -2670,14 +2666,10 @@ reason (§6 item 18).
 | --- | --- | --- | --- |
 | TypeScript 7 | typescript-eslint peers `<6.1.0` | typescript-eslint ships TS7 support | pin-probe test in `dependency-freshness-contract` (fails the day the peer range moves) |
 | sharp CVE ignore (GHSA-f88m-g3jw-g9cj) | no fixed sharp release exists | patched sharp publishes | self-cleaning audit sweep — the ignore entry must be deleted the release it stops matching |
-| JS deferral / code-splitting for mobile LCP | measured no-op: Turbopack force-preloads every chunk; Lantern sums the initial wave regardless (§4.7) | the bundler stops force-preloading, or framer-motion leaves the bundle | re-measure against clean `/out` per §0.5 before believing any new deferral result |
-| Removing framer-motion (the real mobile-TBT ceiling) | **Reopened 2026-11:** the reopen condition fired — §7 was amended and the hero, section headers and contact section no longer import it. Still parked only because the remaining users (nav active pill, experience/skills/testimonials entrances, the three overlay dialogs, the games) were out of scope for the redesign pass | already met; the work is finishing the removal section by section | `grep -rl "from 'framer-motion'" src --include='*.tsx'` is the remaining-work list; owner call on priority |
-| `domAnimation` (smaller framer feature pack) | the nav's active-link `layoutId` and the testimonials grid's `layout` reflow need `domMax` (documented in `motion-features.ts`); the hero `drag` and the rail that also needed it were removed 2026-11 | those two interactions are redesigned away | grep is the check: no `drag`/`layoutId`/`layout` usage → swap the pack same commit |
-| framer-motion's `opacity: 0.001` for hidden initial states (patched out, 2026-12-05) | from 15.0 an `initial` opacity of 0 is rendered as 0.001 on the server and at first mount, so hidden content counts as painted. Nothing on this site starts hidden above the fold (`hero-coverage.test.tsx`), so that buys nothing here, and axe reads the 183 entrance elements waiting below the fold as visible text at 1.09:1: 101 `color-contrast` failures, Lighthouse accessibility 1.0 → 0.97. CI's two Lighthouse jobs failed on exactly this from the first push that carried the upgrade, and stayed red for three pushes because nobody read them: pre-push runs no Lighthouse, so every local gate was green. No prop or config turns it off, so `patches/framer-motion.patch` (keyed by name, so it follows version bumps) restores 0 in the one ES module the bundler loads. Measured after: 0 elements at 0.001 in `/out`, LHCI mobile accessibility 1.0 on 3 of 3 runs, and every entrance still completes on scroll at fine and coarse pointer | framer-motion ships an opt-out, or the scroll entrances move to CSS | `pnpm install` fails if the patch no longer applies; `performance-budgets.mjs` fails the push on any element rendered at `opacity:0.00x` in `/out` (pinned by `asset-report-contract`) |
+| JS deferral / code-splitting for mobile LCP | measured no-op: Turbopack force-preloads every chunk; Lantern sums the initial wave regardless (§4.7). Cutting bytes is what moves it: removing framer-motion outright (2026-12-05) took the simulated mobile LCP from 3.47 to 3.25s, where deferring the same code had moved nothing | the bundler stops force-preloading every reachable chunk | re-measure against clean `/out` per §0.5 before believing any new deferral result |
 | `next` patch re-cuts | pnpm patches pin exact versions | every `next` version bump | contract test asserts patch version == lockfile version *and* installed polyfill files are 0 bytes |
 | Local Lighthouse numbers | §0.5 — the ruler lied twice (dev-build-on-port-3000 incident) | never fully; PSI/CI stay the arbiters | `serve-out-warmed.mjs` refuses occupied ports and non-production responses |
 | JSON-LD flight duplication (~33KB raw in home HTML) | structural to RSC: a Server Component's rendered script content rides the flight stream too, so the structured-data block ships once as `ld+json` and once flight-escaped | Next ships JSON-LD support in the Metadata API, or flight-payload exclusion for opaque script content | the informational home-HTML report in `performance-budgets.mjs` exposes the byte cost; re-measure when framework support changes |
-| Incremental framer removal as a *load-time* win | measured no-op: removing 8 of the page's framer graphs moved mobile Lighthouse 0.86 → 0.86, every metric inside run-to-run spread (§9.5). The load floor is bundle *evaluation* + 3,301-element hydration, and neither falls until the last framer import does | framer-motion is fully removed, or the client tree shrinks materially (more RSC conversions per §5) | re-measure load with LHCI *and* scroll with `pnpm run measure:scroll-cost` per §9.5 — a load-metric no-op does not mean a no-op |
 | Declarative CSS custom properties for per-frame values | measured 6.3× worse: an *inherited* registered property on `:root` invalidates the whole document every frame (3.65ms/frame at 3,424 elements vs 0.58ms writing 8 elements directly) | the element count collapses, or browsers gain per-element custom-property invalidation | this row — the scroll-velocity lean it was measured on was removed in the 2026-11 redesign, so there is no longer a comment block in `globals.css` to carry the warning; re-run a recalc probe before trying the pattern again |
 | Mobile Lighthouse floor at 0.80 (tightened back from 0.45, 2026-08-09) | GitHub-hosted CI's actual shared-runner capacity was unmeasured for a month (CI was off); three fresh runs on re-enabling it measured 0.53/0.59/0.56 and TBT 1401–1696ms, ~50× the prior 27.5ms baseline — a runner-capacity gap, not an app regression (ruled out via a local framer-motion v12-vs-v13 A/B test, §0.5) | three consecutive CI runs clear 0.80 with no dependency change to explain the jump (evidence the runner tier or its load genuinely improved) | `performance-regression-contract.test.ts`'s pinned `0.45` + inline history; re-measure with 3+ fresh CI runs (not local) before raising the floor back |
 | `kulturecity.org` link liveness (ledger status `unverifiable`, 2026-08-28) | the checking machine's ISP (Charter/Spectrum CUJO filter) intercepts the TLS connection — `ERR_SSL_WRONG_VERSION_NUMBER` on curl *and* node, while a plaintext `http://` probe lands on `block.charter-prod.hosted.cujo.io`, proving interception rather than a dead host (§0.5) | the link is re-checked from a network that isn't filtering it | `external-links-contract` — an `unverifiable` entry keeps its ORIGINAL `lastChecked`, so the 45-day staleness gate expires it (this one on 2026-09-02) and forces the re-check; a second assertion fails any `unverifiable` entry lacking a `note` or carrying a refreshed timestamp |
@@ -2925,6 +2917,40 @@ that listener back into the portrait made the sweep fail. Production browser
 checks verify tilt on hover, exact rest after leaving, and no tilt on touch
 or reduced-motion profiles. The existing mobile motion contract now pins the
 stronger all-tier absence of passive portrait animation.
+
+### 9.7 framer-motion left, and what replacing it taught (2026-12-05)
+
+The library was the site's largest client dependency and the last reason most
+sections hydrated. Two earlier passes removed *some* of its users and measured
+nothing (load metrics inside run-to-run spread): what costs is evaluating the
+library, and that cost leaves only with the last import. Removing every import
+in one change measured, on mobile Lighthouse against the build before (median
+of five alternating runs, warm local servers, §0.5): script start-up 378 →
+230ms, main-thread work 930 → 833ms, page weight 487 → 413KB, LCP 3.47 →
+3.25s, TTI 3.77 → 3.50s, performance 91 → 93. Entrances became a CSS view
+timeline, hover a CSS transition, the nav highlighter CSS anchor positioning,
+the reading bar a scroll timeline; `useInView` became a first-party hook.
+
+Three things a future change in this area should know first:
+
+1. **A view timeline measures the nearest scroll container, and
+   `overflow: hidden` makes one.** Every skill bar stopped at 11% because its
+   6px track (`overflow-hidden`, for the rounded ends) was the "viewport" its
+   fill animated against. Unit tests could not see it; a real browser did.
+   `overflow: clip` clips the same pixels without creating a scroll
+   container. `performance-budgets.mjs` now walks every built page and fails
+   on a scroll-driven element under any class the built CSS gives
+   `overflow: hidden|auto|scroll`.
+2. **Nothing may be hidden by a rule that cannot reveal it.** The
+   scroll-driven rules live inside one
+   `prefers-reduced-motion: no-preference` + `@supports (animation-timeline:
+   view())` guard, so browsers without view timelines, print, and visitors
+   who asked for less motion get the content as-is.
+   `animation-regression-contract` fails any such rule outside the guard.
+3. **The browser harness lied once more, the §9.4b way.** Lenis moved the
+   page after an instant `scrollIntoView`, so an element measured "on screen"
+   was 2,098px below it and read as stuck at opacity 0. Poll until the
+   element is where you think it is before reading anything off it.
 
 ### 9.6 The build that deploys is not the build you gated (the missing page policy, 2026-12-05)
 

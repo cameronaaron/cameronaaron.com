@@ -1,6 +1,5 @@
 'use client';
 
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildShortcutJumpMap,
@@ -10,13 +9,12 @@ import {
   type KeySequenceState,
 } from '@/components/ui/keyboard-shortcuts-logic';
 import OverlayPortal from '@/components/ui/OverlayPortal';
-import { scrollToSection } from '@/components/ui/scroll-to-section';
+import { scrollToSection, visitorPrefersReducedMotion } from '@/components/ui/scroll-to-section';
 
 const JUMP_MAP: Record<string, string> = buildShortcutJumpMap(SHORTCUTS);
 
 export default function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
   const sequenceRef = useRef<KeySequenceState>({ leader: null, expires: 0 });
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -26,12 +24,12 @@ export default function KeyboardShortcuts() {
     (targetId: string) => {
       const el = document.getElementById(targetId);
       if (!el) return;
-      scrollToSection(el, { reducedMotion: Boolean(prefersReducedMotion) });
+      scrollToSection(el, { reducedMotion: visitorPrefersReducedMotion() });
       if (typeof history !== 'undefined' && history.replaceState) {
         history.replaceState(null, '', `#${targetId}`);
       }
     },
-    [prefersReducedMotion]
+    []
   );
 
   useEffect(() => {
@@ -98,28 +96,18 @@ export default function KeyboardShortcuts() {
       </button>
 
       <OverlayPortal>
-      <AnimatePresence>
         {open ? (
-          <m.div
-            key="keyboard-shortcuts-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-[90] flex items-end justify-center bg-foreground/40 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-16 backdrop-blur-sm sm:items-center sm:p-6"
+          <div
+            className="overlay-in fixed inset-0 z-[90] flex items-end justify-center bg-foreground/40 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-16 backdrop-blur-sm sm:items-center sm:p-6"
             onClick={close}
             data-testid="keyboard-shortcuts-backdrop"
           >
-            <m.div
+            <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="keyboard-shortcuts-title"
               id="keyboard-shortcuts-dialog"
-              initial={{ y: 18, scale: 0.97, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 18, scale: 0.97, opacity: 0 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="relative w-full max-w-md rounded-2xl border border-foreground/10 bg-surface p-6 shadow-2xl shadow-foreground/20"
+              className="panel-in relative w-full max-w-md rounded-2xl border border-foreground/10 bg-surface p-6 shadow-2xl shadow-foreground/20"
               onClick={(event) => event.stopPropagation()}
               data-testid="keyboard-shortcuts-dialog"
             >
@@ -164,10 +152,9 @@ export default function KeyboardShortcuts() {
                   </li>
                 ))}
               </ul>
-            </m.div>
-          </m.div>
+            </div>
+          </div>
         ) : null}
-      </AnimatePresence>
       </OverlayPortal>
     </>
   );

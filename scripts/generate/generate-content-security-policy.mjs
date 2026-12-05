@@ -62,8 +62,9 @@ export const FETCH_DIRECTIVES = [
   // Hashes are appended per page. The one remote host is Cloudflare Web
   // Analytics, whose beacon the edge adds to each page.
   ["script-src", ["'self'", 'https://static.cloudflareinsights.com']],
-  // React and framer-motion write `style=""` attributes into the server
-  // markup (385 on the home page); those cannot be hashed away.
+  // Components write `style=""` attributes into the server markup (225 on
+  // the home page, 2026-12: the card spotlights, skill-bar widths and
+  // stagger delays); those cannot be hashed away.
   ["style-src", ["'self'", "'unsafe-inline'"]],
   // data: covers the SVG backgrounds in globals.css.
   ["img-src", ["'self'", 'data:']],

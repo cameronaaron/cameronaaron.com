@@ -27,7 +27,7 @@ const nextConfig = {
   
   experimental: {
     optimizeCss: true,
-    optimizePackageImports: ['framer-motion', 'react', 'react-dom'],
+    optimizePackageImports: ['react', 'react-dom'],
   },
   
   // Turbopack configuration for Next.js 16+

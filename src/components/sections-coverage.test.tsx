@@ -24,51 +24,6 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-// ── framer-motion mock (reused across all tests) ────────────────────────────
-const makeMotionEl = (tag: string) => {
-  const El = ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => {
-    const safeTag = ['div','section','button','span','h1','p','footer','ul','li','nav','header','a'].includes(tag) ? tag : 'div';
-    const filtered = Object.fromEntries(
-      Object.entries(props).filter(([k]) =>
-        !['initial','animate','whileHover','whileTap','whileInView','whileFocus','transition','viewport','variants','exit','style','dragConstraints','drag'].includes(k)
-      )
-    );
-    return React.createElement(safeTag, filtered, children);
-  };
-  El.displayName = `motion.${tag}`;
-  return El;
-};
-
-const mockMotionValue = (initial: unknown) => ({
-  get: () => initial,
-  set: vi.fn(),
-  on: vi.fn(),
-  subscribe: vi.fn(),
-  destroy: vi.fn(),
-});
-
-vi.mock('framer-motion', () => ({
-  get m() { return this.motion; },
-  LazyMotion: ({ children }) => React.createElement(React.Fragment, null, children),
-  domMax: {},
-  domAnimation: {},
-  motion: new Proxy({}, { get: (_t, tag: string) => makeMotionEl(tag) }),
-  AnimatePresence: ({ children }: React.PropsWithChildren) => React.createElement(React.Fragment, null, children),
-  useAnimation: () => ({ start: vi.fn(), stop: vi.fn() }),
-  useInView: () => true,
-  useReducedMotion: () => false,
-  useScroll: () => ({
-    scrollY: { on: vi.fn(), get: () => 0, subscribe: vi.fn() },
-    scrollYProgress: { on: vi.fn(), get: () => 0, subscribe: vi.fn() },
-  }),
-  useSpring: (v: unknown) => v,
-  useTransform: (_v: unknown, _i: unknown, _o: unknown[]) => 0,
-  useVelocity: () => ({ on: vi.fn(), get: () => 0, subscribe: vi.fn() }),
-  useMotionValue: (initial: unknown) => mockMotionValue(initial),
-  useMotionTemplate: (...args: unknown[]) => args.join(''),
-  useMotionValueEvent: vi.fn(),
-}));
-
 // ────────────────────────────────────────────────────────────────────────────
 // NAVIGATION
 // ────────────────────────────────────────────────────────────────────────────
@@ -472,29 +427,17 @@ describe('Projects coverage (branches 37-80, 50%)', () => {
     expect(container.firstChild).not.toBeNull();
   });
 
-  it('renders with useReducedMotion=true (covers prefersReducedMotion ? undefined : animate branches)', async () => {
-    // Override the static framer-motion mock for this test by using doMock
-    vi.doMock('framer-motion', () => ({
-  get m() { return this.motion; },
-  LazyMotion: ({ children }) => React.createElement(React.Fragment, null, children),
-  domMax: {},
-  domAnimation: {},
-      motion: new Proxy({}, { get: (_t: object, tag: string) => makeMotionEl(tag) }),
-      AnimatePresence: ({ children }: React.PropsWithChildren) => React.createElement(React.Fragment, null, children),
-      useAnimation: () => ({ start: vi.fn(), stop: vi.fn() }),
-      useInView: () => true,
-      useReducedMotion: () => true,
-      useScroll: () => ({
-        scrollY: { on: vi.fn(), get: () => 0, subscribe: vi.fn() },
-        scrollYProgress: { on: vi.fn(), get: () => 0, subscribe: vi.fn() },
-      }),
-      useSpring: (v: unknown) => v,
-      useTransform: (_v: unknown, _i: unknown, _o: unknown[]) => 0,
-      useVelocity: () => ({ on: vi.fn(), get: () => 0, subscribe: vi.fn() }),
-      useMotionValue: (initial: unknown) => mockMotionValue(initial),
-      useMotionTemplate: (...args: unknown[]) => args.join(''),
-      useMotionValueEvent: vi.fn(),
-    }));
+  it('renders Projects with the visitor asking for reduced motion', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query.includes('reduce'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }) as unknown as MediaQueryList);
     const { default: Projects } = await import('@/components/Projects');
     const { container } = render(<Projects />);
     expect(container.firstChild).not.toBeNull();

@@ -1,13 +1,12 @@
 'use client';
 
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { navItems } from '@/data/navigation';
 import { profile } from '@/data/profile';
 import { isEditableTarget } from '@/components/ui/keyboard-shortcuts-logic';
 import OverlayPortal from '@/components/ui/OverlayPortal';
-import { scrollToSection } from '@/components/ui/scroll-to-section';
+import { scrollToSection, visitorPrefersReducedMotion } from '@/components/ui/scroll-to-section';
 import {
   type Command,
   buildCommandCatalog,
@@ -39,7 +38,6 @@ export default function CommandPalette() {
   // empty state re-derives when a command runs (the ref itself is mutated only
   // in the event handler, never read during render).
   const [recentIds, setRecentIds] = useState<string[]>([]);
-  const prefersReducedMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   // One LRU instance for the component's lifetime — recents persist across opens.
@@ -66,13 +64,13 @@ export default function CommandPalette() {
       setRecentIds(lruKeys(recentsRef.current));
       if (command.action.kind === 'jump') {
         const el = document.getElementById(command.action.targetId);
-        if (el) scrollToSection(el, { reducedMotion: Boolean(prefersReducedMotion) });
+        if (el) scrollToSection(el, { reducedMotion: visitorPrefersReducedMotion() });
       } else {
         window.open(command.action.url, '_blank', 'noopener,noreferrer');
       }
       close();
     },
-    [close, prefersReducedMotion]
+    [close]
   );
 
   // Global open shortcut. Kept separate from the in-dialog handler so the
@@ -139,29 +137,19 @@ export default function CommandPalette() {
       </button>
 
       <OverlayPortal>
-      <AnimatePresence>
         {open ? (
-          <m.div
-            key="command-palette-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-[95] flex items-start justify-center bg-foreground/40 px-4 pt-24 backdrop-blur-sm sm:pt-32"
+          <div
+            className="overlay-in fixed inset-0 z-[95] flex items-start justify-center bg-foreground/40 px-4 pt-24 backdrop-blur-sm sm:pt-32"
             onClick={close}
             onKeyDown={handleKeyDown}
             data-testid="command-palette-backdrop"
           >
-            <m.div
+            <div
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
               id="command-palette-dialog"
-              initial={{ y: 14, scale: 0.98, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 14, scale: 0.98, opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-foreground/10 bg-surface shadow-2xl shadow-foreground/20"
+              className="panel-in relative w-full max-w-lg overflow-hidden rounded-2xl border border-foreground/10 bg-surface shadow-2xl shadow-foreground/20"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center gap-3 border-b border-foreground/10 px-4">
@@ -224,10 +212,9 @@ export default function CommandPalette() {
                   ))
                 )}
               </ul>
-            </m.div>
-          </m.div>
+            </div>
+          </div>
         ) : null}
-      </AnimatePresence>
       </OverlayPortal>
     </>
   );

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -223,14 +225,27 @@ describe('Navigation accessibility', () => {
     const primary = screen.getByRole('navigation', { name: /primary navigation/i });
     const [active, ...rest] = navItems.map((item) => within(primary).getByRole('link', { name: item.name }));
 
+    // The highlighter is the list's ::after, anchored to the one link that
+    // says aria-current (globals.css), so the markup's job is to say which.
+    expect(primary.className).toContain('nav-links');
     expect(active.getAttribute('aria-current')).toBe('page');
-    expect(active.className).toContain('text-accent-foreground');
-    expect(active.querySelector('.bg-accent')).not.toBeNull();
+    expect(active.className).toContain('nav-link');
     for (const link of rest) {
       expect(link.getAttribute('aria-current')).toBeNull();
-      expect(link.querySelector('.bg-accent')).toBeNull();
       expect(link.className).toContain('text-muted-foreground');
     }
+  });
+
+  it('draws the highlighter from aria-current, with a static fallback and the accent ink', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const activeRule = /\.nav-link\[aria-current='page'\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(activeRule).toContain('anchor-name: --active-nav-link');
+    expect(activeRule).toContain('color: var(--color-accent-foreground)');
+    expect(css).toMatch(/\.nav-links::after\s*\{[^}]*position-anchor: --active-nav-link[^}]*background: var\(--color-accent\)/);
+    // Where anchor positioning is missing, the active link wears the accent.
+    expect(css).toMatch(
+      /@supports not \(anchor-name: --active-nav-link\)\s*\{[^@]*\.nav-link\[aria-current='page'\]\s*\{\s*background: var\(--color-accent\)/,
+    );
   });
 
   it('names the section on screen in a polite live region', () => {

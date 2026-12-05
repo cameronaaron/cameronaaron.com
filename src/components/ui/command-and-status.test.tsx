@@ -108,8 +108,16 @@ describe('CommandPalette', () => {
     target.scrollIntoView = scrollIntoView;
     document.body.appendChild(target);
 
-    const fm = await import('framer-motion');
-    const spy = vi.spyOn(fm, 'useReducedMotion').mockReturnValue(true);
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
 
     render(<CommandPalette />);
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
@@ -117,7 +125,7 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(screen.getByTestId('command-palette-backdrop'), { key: 'Enter' });
 
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
-    spy.mockRestore();
+    window.matchMedia = realMatchMedia;
     document.body.removeChild(target);
   });
 

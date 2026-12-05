@@ -346,10 +346,6 @@ describe('complexity-doctrine-contract — every production library earns its pl
   // a retroactive audit someone has to remember to request. Deleting a dep
   // without removing its entry also fails (self-cleaning, §6 item 18).
   const PRODUCTION_DEPENDENCY_LEDGER: Record<string, string> = {
-    'framer-motion':
-      'Declarative animation engine behind the §7 engagement doctrine — drag physics, layoutId shared-element ' +
-      'transitions, springs. CSS/WAAPI cannot express drag or layoutId; LazyMotion+domMax defers feature eval ' +
-      'off the critical path (measured ~20% scriptEvaluation cut). Removal is a §9.4 parked lever (product decision).',
     lenis:
       'Desktop-only smooth scroll (~4KB gz), disabled on coarse pointers (§4.5). Native scroll-behavior was the ' +
       'alternative — it offers no inertia/lerp control, which the desktop feel depends on. Touch devices never load it.',

@@ -38,8 +38,7 @@ const EXPECTED_ROOT_FILES = [
 ] as const;
 
 // patches/: pnpm patch's on-disk store for patchedDependencies (next — see
-// ENGINEERING-STANDARDS.md §4.7 item 5's legacy-javascript-insight fix — and
-// framer-motion, §9.4's hidden-initial-opacity row).
+// ENGINEERING-STANDARDS.md §4.7 item 5's legacy-javascript-insight fix).
 const EXPECTED_ROOT_DIRS = ['.github', 'patches', 'public', 'scripts', 'src'] as const;
 
 function getTrackedFiles(): string[] {

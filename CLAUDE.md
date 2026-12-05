@@ -136,7 +136,7 @@ checks — same commit discipline as the ratchet rule, not a follow-up:
 ## Stack
 
 - **Next.js 16** App Router, `output: 'export'` (static), deployed on **Cloudflare Pages**
-- **React 19**, **TypeScript 6**, **Tailwind CSS v4**, **Framer Motion 12**
+- **React 19**, **TypeScript 6**, **Tailwind CSS v4**; no animation library (motion is CSS, see the design system)
 - **Lenis** smooth scroll (desktop only — disabled on touch devices)
 - **Vitest 4** + **Testing Library** — 900+ tests, all must pass
 
@@ -146,8 +146,8 @@ checks — same commit discipline as the ratchet rule, not a follow-up:
 
 Every animation decision is gated on `usePerformanceProfile()`. (The
 particles, cursor trail and ambient orbs the tiers were first built to ration
-were removed in the 2026-11 redesign; the tiers now ration framer entrances
-and Lenis.)
+were removed in the 2026-11 redesign, and the entrances moved to CSS in
+2026-12; the tiers now ration Lenis and the games' frame loops.)
 
 | Tier | Trigger | What works |
 | ------ | --------- | ------------ |
@@ -199,7 +199,7 @@ src/docs-quality-contract.test.ts            # zero markdownlint violations, lin
 src/docs-cross-reference-contract.test.ts    # every §N/§6-item/constraint #N ref resolves
 src/naming-and-organization-contract.test.ts # filename casing per directory, no lazy exported names
 src/lifecycle-hygiene-contract.test.ts       # timers/listeners/observers all cleaned up
-src/test-quality-contract.test.tsx           # no always-true assertions; motion-mock fidelity; local-mock registry
+src/test-quality-contract.test.tsx           # no always-true assertions; no wildcard text queries; test environment pinned
 src/external-links-contract.test.ts          # every external URL in src/data is ledger-verified live, not dead
 src/repo-visibility-contract.test.ts         # GitHub repo links follow the visibility ledger; ledger re-checked live against GitHub
 src/poster-artifact-contract.test.ts         # served poster PDFs byte-pinned; their QR resolves to their own page
@@ -243,9 +243,13 @@ flashes the uncovered page first.
 
 `src/repo-hygiene-contract.test.ts` has an explicit allow-list (`EXPECTED_ROOT_FILES`). Adding a root file without updating that list causes CI to fail.
 
-### 3. ExperienceCard must not have its own `whileInView` on the root
+### 3. ExperienceCard must not carry its own entrance
 
-The parent `Experience.tsx` drives entry animation via a variant stagger. If `ExperienceCard`'s `SpotlightCard` also has `initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}`, both start at `opacity: 0` and the card appears blank until the race resolves — usually never in headless environments. Let the parent stagger handle entry; the card's `whileHover` and `animate` (for active state) are fine.
+`Experience.tsx` gives each timeline entry its `.reveal`. A second entrance on
+the card inside it starts hidden too, and the two race: with framer-motion the
+card stayed blank in headless browsers, and two nested CSS entrances would
+fade twice. Let the entry's wrapper own the entrance; the card's hover lift
+(`.lift`) and active ring are fine.
 
 ### 4. (Retired 2026-11) AmbientBackground animated orbs: `'full'` tier only
 
@@ -368,29 +372,19 @@ it lands short as the sections it passes resolve taller (a nav click to
 `scrollIntoView`/`lenis.scrollTo`; same-page `href="#…"` links are followed up
 automatically by `SmoothScroll`. See ENGINEERING-STANDARDS §9.4c.
 
-**LazyMotion is the exception, and it's shipped (2026-07):** the site renders
-via `m` under a `LazyMotion` provider (`MotionProvider`) that loads the DOM
-feature pack (`domMax`) as an async chunk. Force-preload means the feature
-bytes still *download* early (no LCP win — this is why an earlier LazyMotion
-attempt was reverted when judged on LCP with contaminated measurements), but it
-does NOT force the feature code to *evaluate* on the hydration-critical path:
-that parse/compile/execute is deferred until `LazyMotion` resolves its dynamic
-import after mount. Measured against clean `/out`: framer's bootup dropped
-~1.4s → ~0.8s and total scriptEvaluation ~940ms → ~760ms (simulated 4x-CPU),
-which is a TBT/main-thread win, not an LCP one. `strict` mode makes any stray
-`motion.*` throw, so new components must use `m.*`.
-
-**framer-motion is patched (2026-12), and a version bump must keep the patch
-applying.** From 15.0 the library renders an `initial` opacity of 0 as 0.001,
-so content waiting for its scroll entrance is nearly hidden instead of hidden,
-and accessibility tooling scores it as visible text with no contrast
-(Lighthouse accessibility fell to 0.97 the day the upgrade landed).
-`patches/framer-motion.patch` restores 0. It is keyed by package name in
-`pnpm-workspace.yaml`, so it follows upgrades; if upstream moves the code,
-`pnpm install` fails, and the fix is `pnpm patch framer-motion`, re-making the
-one-line change, then `pnpm patch-commit`. `performance-budgets.mjs` fails the
-push if any built page has an element at `opacity:0.00x`. See
-ENGINEERING-STANDARDS §9.4.
+**framer-motion is gone (2026-12-05), and nothing replaced it.** Every effect
+it drew is CSS now (the design system's "Motion is CSS" bullet), and its two
+borrowed hooks are first-party: `useInView` (an IntersectionObserver,
+`src/hooks/useInView.ts`) and the profile's own reduced-motion query. Measured
+on mobile Lighthouse against the build before, median of five alternating
+runs: script start-up 378 → 230ms, main-thread work 930 → 833ms, page weight
+487 → 413KB, largest paint 3.47 → 3.25s, time to interactive 3.77 → 3.50s,
+performance 91 → 93; the home page's compressed script fell from 186KB in 14
+files to 153KB in 11. Earlier removals of *some* framer users measured as
+no-ops (§9.4): the cost was the library's evaluation, and it only left with
+the last import. Do not add an animation library back for an effect CSS can
+draw; `dead-dependency-contract` and the dependency ledger in
+`complexity-doctrine-contract` make any new one a decision on record.
 
 ### 18. `/bridging-transitions` must not carry the site-wide COEP header
 
@@ -619,18 +613,24 @@ An HTTP 200 is not proof of life: LinkedIn serves a re-slugged article's old URL
 
 ## Quick reference patterns
 
-**Client components with Framer Motion:** every animated component needs `'use client'` and `viewport={{ once: true }}` (omitting it re-triggers the animation on every scroll into view):
+**Motion:** a class, not a component. A Server Component can animate:
 
 ```tsx
-'use client';
-import { motion } from 'framer-motion';
-
 export default function Section() {
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+    <div className="reveal-cascade grid gap-6 md:grid-cols-3">
+      {items.map((item) => (
+        <article key={item.id} className="reveal lift">…</article>
+      ))}
+    </div>
+  );
+}
 ```
 
-**Staggered lists:** index-based delay, not a fixed duration: `transition={{ delay: i * 0.1 }}`.
+`.reveal` rises in as it scrolls into view and runs once per pass with no
+`once` flag to forget; `.reveal-cascade` staggers a row's children; `.lift`
+is the hover lift and press; `.swap-in` is for content React replaces by key.
+Never inside an `overflow-hidden` box (use `overflow-clip`).
 
 **Image handling:** `.avif` only for render-path images (measured 16–55% smaller than webp at equal quality; enforced by the asset-weight contract), referenced with a leading slash (`/images/profile-hero.avif`), via Next's `<Image>` with explicit `width`/`height`. The hero image gets `fetchPriority="high"` and `loading="eager"`, and **not** `priority`: that prop emits an unscoped `<link rel="preload" as="image">`, which made phones download the desktop portrait as well as their own (`performance-budgets.mjs` fails the push on any image preload without `media=`). Everything else lazy-loads by default.
 
@@ -680,8 +680,8 @@ post-quantum certificate for any site yet, so do not describe the site as
 
 ## Common pitfalls
 
-- Missing `'use client'` — Framer Motion components crash without it.
-- Forgetting `viewport={{ once: true }}` — animations re-trigger on every scroll.
+- A `.reveal` inside `overflow-hidden`/`overflow-auto`: the animation measures that box instead of the page and stops partway. Clip with `overflow-clip`.
+- Lenis moves the page after a scripted jump, so a harness that calls `scrollIntoView` and measures at once reads the wrong place (ENGINEERING-STANDARDS §9.4b). Poll until the element is on screen.
 - Image path without a leading slash — must be `/images/x.avif`, not `x.avif`.
 - Gradient text missing `text-transparent` — the gradient won't show without it (and never nest a persistently-transformed element inside a `bg-clip-text` ancestor — constraint #15).
 - Static export can't use Next.js features needing a Node.js runtime (API routes, ISR, etc.).
@@ -764,21 +764,21 @@ export function filterTestimonialsByRelationship(items, filter) {
 
 ### Bypass React state for high-frequency pointer/scroll events
 
-Don't drive a `useState` from `mousemove`-rate events when the value only feeds animation — every state update re-renders the whole subtree even though most consumers just want smooth motion. Write straight into a Framer Motion `useMotionValue` from the event handler instead; `useTransform`/`useSpring` consumers update without React ever re-rendering:
+Don't drive a `useState` from `mousemove`-rate events when the value only feeds a visual — every state update re-renders the whole subtree. Write straight to the element from the handler instead, as a CSS custom property its own styles read:
 
 ```ts
-// ✅ Button.tsx (the magnetic primary button)
-const rawPointerX = useMotionValue(0);
-useEffect(() => {
-  const handlePointerMove = (event: MouseEvent) => rawPointerX.set(event.clientX);
-  window.addEventListener('mousemove', handlePointerMove, { passive: true });
-  return () => window.removeEventListener('mousemove', handlePointerMove);
-}, [rawPointerX]);
+// ✅ SpotlightCard.tsx (the glow that follows the pointer)
+const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
+  const { x, y } = calculateSpotlightPosition(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
+  spotlightRef.current!.style.setProperty('--spotlight-x', `${x}px`);
+  spotlightRef.current!.style.setProperty('--spotlight-y', `${y}px`);
+};
 
-// ❌ wrong — re-renders the whole tree on every mousemove just to feed a motion value
-const [x, setX] = useState(0);
-// ...setX(e.clientX) on mousemove, then useEffect(() => rawPointerX.set(x), [x])
+// ❌ wrong — re-renders the card on every mousemove just to move a gradient
+const [pos, setPos] = useState({ x: 0, y: 0 });
 ```
+
+Set the property on the element that uses it, not on `:root`: an inherited property on the root invalidates the whole document every frame (ENGINEERING-STANDARDS §9.4, measured 6.3× worse).
 
 When you genuinely need the value in React state (e.g. to conditionally render), use the functional updater form and return `prev` unchanged to skip a re-render:
 
@@ -853,6 +853,11 @@ and MotionProvider. Do not
 re-attempt JS deferral for mobile LCP; it has been measured to not work in this
 setup. The curtain, fonts, and initial layout were each individually ruled out
 as the gate.
+
+**Update (2026-12-05):** the condition this section names, cutting the initial
+JS, was met by removing framer-motion outright, and it moved the simulated
+mobile LCP as predicted: 3.47 → 3.25s (numbers under constraint #17).
+MotionProvider no longer exists.
 
 ## graphify
 
