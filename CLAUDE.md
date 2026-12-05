@@ -98,7 +98,11 @@ the repo went public — Actions minutes are free for public repos, so the
 runs on every push to `master` and every pull request, in addition to the
 local hooks). Push after every commit (or at least before ending a session)
 anyway so work is backed up and CI gets a chance to run as a second,
-independent check.
+independent check. **Then read the result** (`gh run list --limit 5`). CI's
+Lighthouse jobs are the only gate that runs axe against the built page, and
+pre-push does not run them: the framer-motion 15 upgrade turned both red
+(accessibility 0.97) and three pushes went out on top of it before anyone
+looked (2026-12-05).
 `pnpm run test:complexity` is a fast, offline, manually-run subset for quick
 iteration — it is not the commit gate.
 
