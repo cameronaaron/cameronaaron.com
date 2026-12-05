@@ -102,7 +102,8 @@ describe('repository hygiene contract', () => {
       'sitemap-images.xml',
       'sw.js',
     ] as const;
-    const EXPECTED_PUBLIC_DIRS = ['icons', 'images', 'logos', 'poster', 'resume', 'social'] as const;
+    // .well-known is the IETF-registered folder (RFC 8615); security.txt must live there.
+    const EXPECTED_PUBLIC_DIRS = ['.well-known', 'icons', 'images', 'logos', 'poster', 'resume', 'social'] as const;
 
     const publicPaths = getTrackedFiles()
       .filter((filePath) => filePath.startsWith('public/'))

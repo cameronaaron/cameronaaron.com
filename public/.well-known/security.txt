@@ -1,0 +1,5 @@
+# Reporting a security problem with cameronaaron.com (RFC 9116).
+Contact: mailto:cameronthescientist@pm.me
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://cameronaaron.com/.well-known/security.txt
