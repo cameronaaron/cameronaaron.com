@@ -150,6 +150,14 @@ vi.mock('framer-motion', () => {
   };
 });
 
+// Visibility is "on screen" by default, as jsdom lays nothing out. A real
+// vi.fn so a test can return false to exercise the "not scrolled here yet"
+// branch of whatever is gated on it; src/hooks/use-in-view.test.tsx unmocks
+// it to test the hook itself against a fake IntersectionObserver.
+vi.mock('@/hooks/useInView', () => ({
+  useInView: vi.fn(() => true),
+}));
+
 vi.mock('next/image', () => ({
   default: ({ priority: _priority, unoptimized: _unoptimized, ...props }: Record<string, unknown>) =>
     React.createElement('img', props),

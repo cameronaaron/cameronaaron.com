@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/hooks/useInView';
 import { useInteractionMode } from '@/hooks/useInteractionMode';
 import {
   INITIAL_SESSION_STATS,

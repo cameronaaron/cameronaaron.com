@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usePerformanceProfile } from './usePerformanceProfile';
 
-const makeMatchMedia = (matches: boolean) =>
+// `coarse` answers the pointer query only. The hook also asks about reduced
+// motion, and a fake that says yes to every query would report both.
+const makeMatchMedia = (coarse: boolean) =>
   vi.fn().mockImplementation((query: string) => ({
-    matches,
+    matches: coarse && query.includes('coarse'),
     media: query,
     onchange: null,
     addListener: vi.fn(),

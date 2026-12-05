@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/hooks/useInView';
 
 import InteractiveDemoSlot from '@/components/projects/InteractiveDemoSlot';
 import {
@@ -38,7 +38,7 @@ interface ProjectDemoDisclosureProps {
  * the instant the page hydrates, regardless of how far below the fold they
  * sit — the exact eager-load the disclosure exists to prevent, just moved
  * from "on page load" to "on default state" instead of fixed. `hasBeenSeen`
- * (framer's `useInView`, `once: true` — the same real-IntersectionObserver
+ * (`useInView`, `once: true` — the same real-IntersectionObserver
  * primitive §3.7 already uses for animation loops, here gating MOUNTING
  * itself) makes every game — featured or not — wait for its own container to
  * actually scroll into view at least once before it ever mounts. `once: true`

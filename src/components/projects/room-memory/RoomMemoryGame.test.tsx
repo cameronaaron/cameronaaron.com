@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/hooks/useInView';
 
 import RoomMemoryGame from './RoomMemoryGame';
 import { ROOM_ARIA_LABEL } from './room-memory-logic';

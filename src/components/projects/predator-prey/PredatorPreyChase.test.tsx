@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/hooks/useInView';
 
 import PredatorPreyChase from './PredatorPreyChase';
 import {

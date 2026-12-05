@@ -26,12 +26,12 @@ interface FakeConnection {
   __listeners: Array<EventListener>;
 }
 
-function installMatchMedia(initialCoarse: boolean) {
+function makeMediaQuery(query: string, initial: boolean) {
   const listeners: ChangeListener[] = [];
-  let matches = initialCoarse;
+  let matches = initial;
 
   const media: MediaQueryListLike = {
-    media: '(pointer: coarse)',
+    media: query,
     get matches() {
       return matches;
     },
@@ -43,8 +43,6 @@ function installMatchMedia(initialCoarse: boolean) {
     dispatchEvent: () => true,
   };
 
-  vi.spyOn(window, 'matchMedia').mockReturnValue(media as unknown as MediaQueryList);
-
   return {
     media,
     fire(next: boolean) {
@@ -54,6 +52,21 @@ function installMatchMedia(initialCoarse: boolean) {
       }
     },
   };
+}
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+// The hook asks two questions of matchMedia. Answer each from its own list,
+// so a coarse pointer is never mistaken for a reduced-motion preference.
+function installMatchMedia(initialCoarse: boolean, initialReducedMotion = false) {
+  const pointer = makeMediaQuery('(pointer: coarse)', initialCoarse);
+  const motion = makeMediaQuery(REDUCED_MOTION_QUERY, initialReducedMotion);
+
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) => (query === REDUCED_MOTION_QUERY ? motion.media : pointer.media) as unknown as MediaQueryList,
+  );
+
+  return { media: pointer.media, fire: pointer.fire, motion };
 }
 
 function installConnection(saveData: boolean): FakeConnection {
@@ -162,10 +175,8 @@ describe('usePerformanceProfile', () => {
     expect(result.current.performanceTier).toBe('lite');
   });
 
-  it('returns "reduced" when the user prefers reduced motion', async () => {
-    const fm = await import('framer-motion');
-    vi.spyOn(fm, 'useReducedMotion').mockReturnValue(true);
-    installMatchMedia(true);
+  it('returns "reduced" when the user prefers reduced motion', () => {
+    installMatchMedia(true, true);
     setHardware(16, 16);
     const { result } = renderHook(() => usePerformanceProfile());
     expect(result.current.performanceTier).toBe('reduced');
@@ -173,10 +184,8 @@ describe('usePerformanceProfile', () => {
     expect(result.current.shouldRenderHeavyEffects).toBe(false);
   });
 
-  it('keeps the first client render identical to SSR even with reduced motion enabled', async () => {
-    const fm = await import('framer-motion');
-    vi.spyOn(fm, 'useReducedMotion').mockReturnValue(true);
-    installMatchMedia(true);
+  it('keeps the first client render identical to SSR even with reduced motion enabled', () => {
+    installMatchMedia(true, true);
     setHardware(16, 16);
     const renders: ReturnType<typeof usePerformanceProfile>[] = [];
     const { result } = renderHook(() => {
@@ -214,6 +223,21 @@ describe('usePerformanceProfile', () => {
     expect(result.current.performanceTier).toBe('full');
   });
 
+  it('follows the motion preference when the visitor changes it mid-visit', () => {
+    const handle = installMatchMedia(false);
+    setHardware(16, 16);
+    const { result } = renderHook(() => usePerformanceProfile());
+    expect(result.current.performanceTier).toBe('full');
+
+    act(() => handle.motion.fire(true));
+    expect(result.current.prefersReducedMotion).toBe(true);
+    expect(result.current.performanceTier).toBe('reduced');
+
+    act(() => handle.motion.fire(false));
+    expect(result.current.prefersReducedMotion).toBe(false);
+    expect(result.current.performanceTier).toBe('full');
+  });
+
   it('transitions to "lite" when the connection emits a save-data change', () => {
     installMatchMedia(false);
     setHardware(16, 16);
@@ -235,6 +259,7 @@ describe('usePerformanceProfile', () => {
     const { unmount } = renderHook(() => usePerformanceProfile());
     unmount();
     expect(handle.media.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function));
+    expect(handle.motion.media.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function));
     expect(conn.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function));
   });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useInView } from 'framer-motion';
+import { useInView } from '@/hooks/useInView';
 import { usePerformanceProfile } from '@/hooks/usePerformanceProfile';
 import {
   ARENA_SIZE,
@@ -44,9 +44,8 @@ import {
  * headroom for continuous motion — lite/reduced tiers get a static frame.
  *
  * The loop is also gated on the card actually being scrolled into view
- * (framer-motion's `useInView`, real IntersectionObserver under the hood —
- * already mocked to `true` by this suite's shared framer-motion mock, so no
- * new test infrastructure was needed). Previously the timer and catch count
+ * (`useInView`, an IntersectionObserver; the test setup answers "on screen"
+ * for every suite but the hook's own). Previously the timer and catch count
  * started accruing the instant this component mounted — which, since every
  * section renders statically from initial load (§4.7's rejected code-
  * splitting experiment), meant the survival clock and catches were already

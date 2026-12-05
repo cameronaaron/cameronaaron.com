@@ -1,6 +1,5 @@
 'use client';
 
-import { useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 
 export type PerformanceTier = 'full' | 'balanced' | 'lite' | 'reduced';
@@ -37,8 +36,6 @@ function readLowHardware(): boolean {
 }
 
 export function usePerformanceProfile() {
-  const detectedReducedMotion = useReducedMotion();
-
   // Initial state is always false to match the SSR/build-time output.
   // Reading real browser values (matchMedia, hardwareConcurrency) in a lazy useState initializer
   // runs during the client's first render, before React has hydrated — causing mismatch with the
@@ -56,12 +53,13 @@ export function usePerformanceProfile() {
   // on "no decorations yet" (hydration-safe), and the effects mount exactly
   // once, under the correct tier.
   const [isProfileReady, setIsProfileReady] = useState(false);
-  // Framer reads matchMedia before the first client render. Like pointer and
-  // hardware detection, its result must wait until hydration has completed.
-  const prefersReducedMotion = isProfileReady && Boolean(detectedReducedMotion);
+  // Read after hydration like the rest: the build cannot know the visitor's
+  // motion preference, so the first client render must not either.
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia('(pointer: coarse)');
+    const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
     const connection = getConnection();
 
     // Sync to real device values immediately after hydration. Intentional: this is
@@ -70,6 +68,7 @@ export function usePerformanceProfile() {
     // unavailable at SSR time, so the real values can only be read here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsCoarsePointer(media.matches);
+    setPrefersReducedMotion(motionMedia.matches);
     setSaveDataEnabled(Boolean(connection?.saveData));
     setLowHardware(readLowHardware());
     setIsProfileReady(true);
@@ -78,16 +77,22 @@ export function usePerformanceProfile() {
       setIsCoarsePointer(event.matches);
     };
 
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+
     const handleConnectionChange = () => {
       setSaveDataEnabled(Boolean(connection?.saveData));
       setLowHardware(readLowHardware());
     };
 
     media.addEventListener('change', handlePointerChange);
+    motionMedia.addEventListener('change', handleMotionChange);
     connection?.addEventListener?.('change', handleConnectionChange);
 
     return () => {
       media.removeEventListener('change', handlePointerChange);
+      motionMedia.removeEventListener('change', handleMotionChange);
       connection?.removeEventListener?.('change', handleConnectionChange);
     };
   }, []);

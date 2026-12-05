@@ -233,14 +233,15 @@ describe('targeted coverage gaps', () => {
 
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
-      value: vi.fn().mockImplementation(() => ({
+      value: vi.fn().mockImplementation((query: string) => ({
         matches: false,
-        media: '(pointer: coarse)',
+        media: query,
         onchange: null,
         addListener: vi.fn(),
         removeListener: vi.fn(),
+        // The hook subscribes to two queries; keep the pointer one's handler.
         addEventListener: (_type: string, handler: (event: MediaQueryListEvent) => void) => {
-          changeHandler = handler;
+          if (query.includes('coarse')) changeHandler = handler;
         },
         removeEventListener: vi.fn(),
         dispatchEvent: vi.fn(),
