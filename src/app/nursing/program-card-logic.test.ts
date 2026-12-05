@@ -28,7 +28,7 @@ describe('getChemistryBadge', () => {
   it('flags no-chemistry programs with the exact label and className', () => {
     expect(getChemistryBadge(false)).toEqual({
       label: 'No chemistry required',
-      className: 'border-success/25 bg-success/10 text-success',
+      className: 'border-success/25 bg-success/5 text-success',
     });
   });
 });

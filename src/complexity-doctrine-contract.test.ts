@@ -439,6 +439,12 @@ describe('complexity-doctrine-contract — assured before every commit', () => {
     expect(prePush, 'pre-push must additionally build and check artifact-level performance budgets').toMatch(
       /pnpm run build && node scripts\/checks\/performance-budgets\.mjs/,
     );
+    // axe against the built pages: CI's Lighthouse was the only axe run, and
+    // twice an accessibility failure surfaced there first (2026-12-05).
+    expect(prePush, 'pre-push must run axe against the built pages').toMatch(
+      /performance-budgets\.mjs && pnpm run test:a11y:built/,
+    );
+    expect(pkg.scripts?.['test:a11y:built']).toBe('node scripts/checks/axe-built-pages.mjs');
   });
 
   it('no CI step is the first place a failure can surface — each runs locally before push', () => {

@@ -35,7 +35,7 @@ export default function ProgramCard({ view, isStarred, onToggleStar, completedTa
           aria-pressed={isStarred}
           className={`flex-shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
             isStarred
-              ? 'border-success/40 bg-success/15 text-success'
+              ? 'border-success/40 bg-success/5 text-success'
               : 'border-foreground/15 bg-foreground/5 text-muted-foreground hover:border-success/30 hover:text-success'
           }`}
         >
@@ -90,7 +90,7 @@ export default function ProgramCard({ view, isStarred, onToggleStar, completedTa
         </ul>
       </div>
 
-      {program.notes ? <p className="mt-4 text-xs text-primary/70">{program.notes}</p> : null}
+      {program.notes ? <p className="mt-4 text-xs text-primary">{program.notes}</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {program.sourceUrls.map((url) => (
@@ -99,7 +99,7 @@ export default function ProgramCard({ view, isStarred, onToggleStar, completedTa
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center rounded-md border border-success/35 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success transition hover:bg-success/20"
+            className="inline-flex items-center rounded-md border border-success/35 bg-success/5 px-3 py-1.5 text-xs font-semibold text-success transition hover:border-success"
           >
             Official source
           </a>

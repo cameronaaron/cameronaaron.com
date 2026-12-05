@@ -551,7 +551,7 @@ export function getDeliveryText(delivery: Delivery, now: number): string {
 }
 
 const DELIVERY_CLASSES: Record<DeliveryStatus, string> = {
-  delivered: 'border-success/40 bg-success/10 text-success',
+  delivered: 'border-success/40 bg-success/5 text-success',
   pending: 'border-warning/40 bg-warning/10 text-warning',
   dead: 'border-danger/50 bg-danger/15 text-danger',
 };

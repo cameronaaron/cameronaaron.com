@@ -146,6 +146,74 @@ describe('design-token-contract — the palette keeps WCAG AA contrast', () => {
     expect(contrast(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // The pairs above are tokens on plain surfaces. The source also writes text
+  // over a token's own tint (`text-success bg-success/10`), on hover
+  // (`hover:bg-warning/20`) and with reduced opacity (`text-primary/70`),
+  // and none of that was checked: axe found 4.29:1 chips and 3.58:1 captions
+  // on /nursing, /internet and /bridging-transitions (2026-12-05), and the
+  // same classes sat in game states axe never renders. This sweep blends each
+  // pair the way the browser does, over the page background (the darker of
+  // the two papers, so the worse case), for every class string in the source.
+  const STATE = '(?:hover|focus|focus-visible|active|group-hover):';
+  const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'primary-foreground', 'secondary', 'success', 'warning', 'danger', 'accent-foreground', 'secondary-foreground'];
+  const FILL_TOKENS = [...TEXT_TOKENS, 'surface', 'background', 'muted', 'accent'];
+  const rgb = (hex: string) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+  const toHex = (channels: number[]) => `#${channels.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+  const blend = (top: string, under: string, alpha: number) =>
+    toHex(rgb(top).map((channel, i) => channel * alpha + rgb(under)[i] * (1 - alpha)));
+  const alphaOf = (raw?: string) => (raw === undefined ? 1 : raw.startsWith('[') ? Number(raw.slice(1, -1)) : Number(raw) / 100);
+
+  /** Every text-on-fill pair in one class string that falls under 4.5:1. */
+  const weakPairs = (classString: string): string[] => {
+    const classes = classString.split(/\s+/);
+    if (classes.some((cls) => cls.startsWith('bg-gradient') || cls.includes('${'))) return []; // not evaluable here
+    const textPattern = new RegExp(`^text-(${TEXT_TOKENS.join('|')})(?:/(\\[[0-9.]+\\]|\\d+))?$`);
+    const fillPattern = new RegExp(`^(${STATE})?bg-(${FILL_TOKENS.join('|')})(?:/(\\[[0-9.]+\\]|\\d+))?$`);
+    const page = token('background');
+    const fills: Array<[string, string]> = [];
+    for (const cls of classes) {
+      const fill = fillPattern.exec(cls);
+      if (fill) fills.push([cls, blend(token(fill[2]), page, alphaOf(fill[3]))]);
+    }
+    if (!fills.some(([cls]) => !cls.includes(':'))) fills.push(['the page', page]);
+    const weak: string[] = [];
+    for (const cls of classes) {
+      const text = textPattern.exec(cls);
+      if (!text) continue;
+      for (const [fillName, fill] of fills) {
+        const ratio = contrast(blend(token(text[1]), fill, alphaOf(text[2])), fill);
+        if (ratio < 4.5) weak.push(`${cls} on ${fillName}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+    return weak;
+  };
+
+  it('text over a tint, on hover, or at reduced opacity still reaches 4.5:1 (2026-12)', () => {
+    const offenders: string[] = [];
+    for (const file of listProductionSources(SRC)) {
+      const source = readFileSync(file, 'utf8');
+      for (const [, classString] of source.matchAll(/['"`]([^'"`\n]*\btext-[a-z-]+[^'"`\n]*)['"`]/g)) {
+        for (const pair of weakPairs(classString)) offenders.push(`${relative(ROOT, file)}: ${pair}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the tint sweep catches what axe caught, and passes what it passed', () => {
+    // The shapes found on the built pages, each under 4.5:1.
+    expect(weakPairs('border-success/35 bg-success/10 px-4 text-success')).toHaveLength(1);
+    expect(weakPairs('text-xs text-primary/70')).toHaveLength(1);
+    expect(weakPairs('rounded-md bg-warning text-foreground')).toHaveLength(1);
+    expect(weakPairs('bg-warning/5 text-warning hover:bg-warning/20')).toEqual([
+      expect.stringContaining('text-warning on hover:bg-warning/20'),
+    ]);
+    // Their replacements, and plain tokens on paper, pass.
+    expect(weakPairs('border-success/35 bg-success/5 px-4 text-success hover:border-success')).toEqual([]);
+    expect(weakPairs('bg-warning/5 text-warning hover:bg-warning/10')).toEqual([]);
+    expect(weakPairs('rounded-md bg-warning text-primary-foreground')).toEqual([]);
+    expect(weakPairs('text-sm text-muted-foreground')).toEqual([]);
+  });
+
   it('the page is declared light, so form controls and scrollbars match it', () => {
     expect(css).toMatch(/color-scheme:\s*light;/);
     expect(css).not.toMatch(/color-scheme:\s*dark;/);

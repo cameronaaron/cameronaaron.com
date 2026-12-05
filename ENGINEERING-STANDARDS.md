@@ -3028,3 +3028,37 @@ network applied, not simulated.**
 `<div hidden id="S:…">` segment, whatever put it there: a `loading.tsx`, or a
 `<Suspense>` around server content. Run against the old build, it failed all
 eight pages.
+
+### 9.9 Axe runs before the push, on every page, at five widths (2026-12-05)
+
+CI's Lighthouse jobs were the only axe run, and they audit one URL, the home
+page, at one phone size. Twice in one day they were the first to see an
+accessibility failure: framer-motion 15's near-transparent content, then,
+once framer-motion was gone and the testimonial cards were visible to axe,
+their 18px-tall links (`target-size`). Both passed every local gate.
+
+`scripts/checks/axe-built-pages.mjs` now runs in pre-push after the build.
+It serves `/out`, emulates reduced motion so every element is in its final
+state, injects axe-core (the context bypasses the page's CSP, which
+correctly refuses an injected script), and fails on any WCAG 2.x A/AA
+violation. Against the build before its fixes it found:
+
+- low-contrast text on five pages Lighthouse never opens (`/nursing` alone
+  had 27 elements): status inks over their own 10–15% tint, primary text at
+  70–80% opacity, dark text on solid `bg-warning` (2.89:1);
+- the two work cards on the home page, whole-card links named by their
+  title alone (`label-content-name-mismatch`): now articles whose title is
+  the link, stretched over the card with `::after`;
+- the testimonial `target-size` failure, but **only at 412px**. At 360 and
+  390px the company name wraps differently and the links clear 24px. The
+  first version of the gate checked 390px only and missed the defect it was
+  written for; it now checks 360, 390, 412 (Lighthouse's phone), 768 and
+  1350px. Layout rules are width rules: one viewport is a sample, not a
+  check.
+
+States axe never renders (hover, a game's later screens) are covered
+statically. `design-token-contract` blends every text-on-fill pair in every
+class string over the page background and fails under 4.5:1. The number
+worth knowing: a status ink on its own tint fails over the page background
+from about 8% (success at 10% is 4.29:1; warning holds to 10%, 4.74:1). Use
+`/5` tints, and signal hover with the border, not a darker fill.

@@ -18,7 +18,7 @@ import {
 function EducationDetail({ detail }: { detail: string }) {
   return (
     <li className="text-muted-foreground text-sm flex gap-2">
-      <span className="text-foreground/30 mt-[2px]">•</span>
+      <span className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-foreground/30" aria-hidden="true" />
       <span>{detail}</span>
     </li>
   );

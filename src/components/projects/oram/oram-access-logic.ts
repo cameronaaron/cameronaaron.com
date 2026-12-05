@@ -274,7 +274,7 @@ export function getGuessVisualState(state: GameState, user: number): GuessVisual
 }
 
 export function getGuessClassName(visual: GuessVisualState): string {
-  if (visual === 'reader') return 'border-success/70 bg-success/15';
+  if (visual === 'reader') return 'border-success/70 bg-success/5';
   if (visual === 'wrong-guess') return 'border-danger/70 bg-danger/15';
   return 'border-foreground/15 bg-foreground/5 hover:border-primary/60';
 }

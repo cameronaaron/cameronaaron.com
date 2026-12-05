@@ -69,7 +69,7 @@ export default function InternetPage() {
             </a>
             <a
               href="/credentials"
-              className="inline-flex items-center rounded-lg border border-success/35 bg-success/10 px-4 py-2 text-sm font-semibold text-success transition hover:bg-success/20"
+              className="inline-flex items-center rounded-lg border border-success/35 bg-success/5 px-4 py-2 text-sm font-semibold text-success transition hover:border-success"
             >
               View credential archive
             </a>
@@ -96,14 +96,14 @@ export default function InternetPage() {
                             {item.period}
                           </span>
                         </div>
-                        <p className="mt-2 text-sm text-primary/85">{item.organization}</p>
+                        <p className="mt-2 text-sm text-primary">{item.organization}</p>
                         <p className="mt-3 text-muted-foreground">{item.summary}</p>
                         {item.url ? (
                           <a
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-4 inline-flex items-center rounded-md border border-success/35 bg-success/10 px-3 py-1.5 text-sm font-semibold text-success transition hover:bg-success/20"
+                            className="mt-4 inline-flex items-center rounded-md border border-success/35 bg-success/5 px-3 py-1.5 text-sm font-semibold text-success transition hover:border-success"
                           >
                             Open link
                           </a>

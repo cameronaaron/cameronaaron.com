@@ -138,7 +138,7 @@ export default function BridgingTransitionsPage() {
               href={capstone.playlistUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-warning/40 bg-warning/10 px-4 py-2 text-sm font-semibold text-warning transition hover:bg-warning/20"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-warning/40 bg-warning/5 px-4 py-2 text-sm font-semibold text-warning transition hover:bg-warning/10"
             >
               Open the playlist on YouTube
             </a>
@@ -203,7 +203,7 @@ export default function BridgingTransitionsPage() {
                 className="rounded-2xl border border-foreground/10 bg-surface p-6"
               >
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="rounded-md bg-warning/15 px-2 py-0.5 font-mono text-xs font-bold text-warning">
+                  <span className="rounded-md bg-warning/10 px-2 py-0.5 font-mono text-xs font-bold text-warning">
                     {item.video}
                   </span>
                   <h3 className="text-sm font-bold text-foreground">

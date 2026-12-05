@@ -134,7 +134,7 @@ export default function UdsDecoderGame() {
         </button>
       ) : null}
 
-      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80">
+      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
         Every reply here is a test vector from Mechanic&rsquo;s F-150 PCM definition. The scalings come from community
         sources (OBDb, elm327_obd_for_mac) and are marked unverified until someone captures them on a truck; the vectors
         prove the arithmetic, which is what lets a reviewer merge a contribution without trusting its bit offsets.

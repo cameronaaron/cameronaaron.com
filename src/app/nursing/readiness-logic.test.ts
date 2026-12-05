@@ -79,7 +79,7 @@ describe('READINESS_BAND_STYLES', () => {
   it('pins the exact label and className for every band', () => {
     expect(READINESS_BAND_STYLES.strong).toEqual({
       label: 'Strong',
-      className: 'border-success/25 bg-success/10 text-success',
+      className: 'border-success/25 bg-success/5 text-success',
     });
     expect(READINESS_BAND_STYLES.competitive).toEqual({
       label: 'Competitive',

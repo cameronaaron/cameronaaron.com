@@ -14,12 +14,12 @@ describe('Selected work visitor journey', () => {
     const html = renderToStaticMarkup(<SelectedWork />);
     const document = new DOMParser().parseFromString(html, 'text/html');
     expect(document.querySelector('#selected-work-heading')?.textContent).toBe('Serious curiosity.Playful execution.');
-    expect(document.querySelector('a[href="/capstone"] h3')?.textContent).toBe('Bridging Transitions');
-    expect(document.querySelector('a[href="#research-playground"] h3')?.textContent).toBe('Follow your curiosity.');
+    expect(document.querySelector('h3 a[href="/capstone"]')?.textContent).toBe('Bridging Transitions');
+    expect(document.querySelector('h3 a[href="#research-playground"]')?.textContent).toBe('Follow your curiosity.');
     expect(document.querySelectorAll('canvas, video, iframe, img, script')).toHaveLength(0);
   });
 
-  it('names each full-card link with its heading and keeps the art decorative', () => {
+  it('names the link in each card with its heading and keeps the art decorative', () => {
     const { container } = render(<SelectedWork />);
     expect(screen.getByRole('link', { name: 'Bridging Transitions' }).getAttribute('href')).toBe('/capstone');
     expect(screen.getByRole('link', { name: 'Follow your curiosity.' }).getAttribute('href')).toBe('#research-playground');
@@ -28,6 +28,14 @@ describe('Selected work visitor journey', () => {
       expect(art.querySelectorAll('a, button, [tabindex]')).toHaveLength(0);
     }
     expect(container.querySelectorAll('.work-door')).toHaveLength(2);
+    // One link per card, inside its heading: the card is not itself a link
+    // named by part of its text (axe: label-content-name-mismatch).
+    for (const card of container.querySelectorAll('.work-door')) {
+      expect(card.tagName).toBe('ARTICLE');
+      expect(card.querySelectorAll('a')).toHaveLength(1);
+      expect(card.querySelector('h3 > a.work-door-link')).not.toBeNull();
+      expect(card.querySelector('[aria-labelledby]')).toBeNull();
+    }
   });
 
   it('connects the primary hero action and playground link to rendered destinations', () => {

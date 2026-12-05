@@ -70,7 +70,7 @@ export default function DnaSnpGame() {
         className="mb-3 overflow-x-auto rounded-xl border border-foreground/10 bg-surface p-4 font-data text-sm leading-relaxed"
         data-testid="dna-raw-line"
       >
-        <span className="text-muted-foreground/70">{RAW_FILE_HEADER}</span>
+        <span className="text-muted-foreground">{RAW_FILE_HEADER}</span>
         {'\n'}
         <span className="text-foreground">{round.line}</span>
       </pre>
@@ -110,7 +110,7 @@ export default function DnaSnpGame() {
         </button>
       ) : null}
 
-      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80">
+      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
         This is the mirror&rsquo;s own code path: sort the two alleles, look the pair up in SNPedia, drop anything under
         magnitude 2. Summaries are SNPedia&rsquo;s (CC BY-NC-SA), verbatim. They are associations, not diagnoses —
         which is why the mirror could only ever guess.

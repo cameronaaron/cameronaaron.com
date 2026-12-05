@@ -66,7 +66,7 @@ export function getActiveWindow(program: NursingProgram, now: Date): ActiveWindo
 }
 
 export const WINDOW_STATUS_STYLES: Record<WindowStatus, { label: string; className: string }> = {
-  open: { label: 'Open now', className: 'border-success/25 bg-success/10 text-success' },
+  open: { label: 'Open now', className: 'border-success/25 bg-success/5 text-success' },
   'closing-soon': { label: 'Closing soon', className: 'border-warning/25 bg-warning/10 text-warning' },
   closed: { label: 'Closed', className: 'border-foreground/15 bg-foreground/5 text-muted-foreground' },
   upcoming: { label: 'Upcoming', className: 'border-primary/25 bg-primary/10 text-primary' },

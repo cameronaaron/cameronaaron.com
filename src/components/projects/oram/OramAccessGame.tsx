@@ -80,7 +80,7 @@ export default function OramAccessGame() {
                 data-touched={slot === observation.slot}
                 className={`rounded-md border py-3 text-center font-data text-xs ${
                   slot === observation.slot
-                    ? 'border-warning/80 bg-warning/25 text-warning'
+                    ? 'border-warning/80 bg-warning/10 text-warning'
                     : 'border-foreground/10 bg-surface/30 text-muted-foreground'
                 }`}
               >
@@ -160,7 +160,7 @@ export default function OramAccessGame() {
         </button>
       ) : null}
 
-      <dl className="mt-6 grid grid-cols-1 gap-2 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80 sm:grid-cols-2">
+      <dl className="mt-6 grid grid-cols-1 gap-2 border-t border-foreground/10 pt-4 text-xs text-muted-foreground sm:grid-cols-2">
         {STORAGE_MODES.map(({ mode, label }) => (
           <div key={mode}>
             <dt className="font-medium text-foreground/70">{label}</dt>
@@ -168,7 +168,7 @@ export default function OramAccessGame() {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-muted-foreground/80">
+      <p className="mt-3 text-xs text-muted-foreground">
         This is the real algorithm (Stefanov et al., 2013): every read remaps the record to a random leaf and rewrites
         the whole path it came from. The price is touching log&#8322;N + 1 buckets instead of one slot — a proven lower
         bound, not an inefficiency.

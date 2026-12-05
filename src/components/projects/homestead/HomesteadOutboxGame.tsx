@@ -170,7 +170,7 @@ export default function HomesteadOutboxGame() {
             <p className="text-sm text-foreground">
               <span className="mr-2 font-mono text-xs text-muted-foreground">#{event.id}</span>
               {event.summary}
-              <span className="ml-2 font-mono text-xs text-primary/70">{event.kind}</span>
+              <span className="ml-2 font-mono text-xs text-primary">{event.kind}</span>
             </p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {/* Every kind routes to at least Discord (pinned by the routing test), so each event has deliveries. */}
@@ -250,7 +250,7 @@ export default function HomesteadOutboxGame() {
       <p className="mb-3 text-sm text-foreground" aria-live="polite" data-testid="ho-note">
         {game.note}
       </p>
-      <p className="text-xs text-muted-foreground/80">{SCHEDULE_TEXT}</p>
+      <p className="text-xs text-muted-foreground">{SCHEDULE_TEXT}</p>
     </div>
   );
 }

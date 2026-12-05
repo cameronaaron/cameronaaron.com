@@ -43,7 +43,7 @@ const EpisodeButton = memo(function EpisodeButton({
         <span className="flex w-full items-center gap-2">
           <span
             className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold ${
-              isActive ? 'bg-warning text-foreground' : 'bg-foreground/10 text-muted-foreground'
+              isActive ? 'bg-warning text-primary-foreground' : 'bg-foreground/10 text-muted-foreground'
             }`}
           >
             {episode.badge}

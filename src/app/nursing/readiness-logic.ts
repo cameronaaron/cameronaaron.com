@@ -28,7 +28,7 @@ export const READINESS_THRESHOLDS: Record<Exclude<ReadinessBand, 'early'>, { min
 const BAND_ORDER: Exclude<ReadinessBand, 'early'>[] = ['strong', 'competitive', 'developing'];
 
 export const READINESS_BAND_STYLES: Record<ReadinessBand, { label: string; className: string }> = {
-  strong: { label: 'Strong', className: 'border-success/25 bg-success/10 text-success' },
+  strong: { label: 'Strong', className: 'border-success/25 bg-success/5 text-success' },
   competitive: { label: 'Competitive', className: 'border-primary/25 bg-primary/10 text-primary' },
   developing: { label: 'Developing', className: 'border-warning/25 bg-warning/10 text-warning' },
   early: { label: 'Early', className: 'border-foreground/15 bg-foreground/5 text-muted-foreground' },

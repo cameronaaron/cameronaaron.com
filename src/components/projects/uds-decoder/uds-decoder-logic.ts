@@ -273,7 +273,7 @@ export function getOptionVisualState(option: DecodeOption, chosen: DecodeOption 
 
 const OPTION_STATE_CLASS: Record<OptionVisualState, string> = {
   idle: 'border-foreground/15 bg-foreground/5 hover:border-primary/60 hover:bg-primary/10',
-  correct: 'border-success/70 bg-success/15',
+  correct: 'border-success/70 bg-success/5',
   wrong: 'border-danger/70 bg-danger/15',
   dimmed: 'border-foreground/10 bg-foreground/[0.02] opacity-60',
 };

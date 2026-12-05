@@ -31,7 +31,7 @@
   "simple-git-hooks": {
     "commit-msg": "node scripts/verify/verify-commit-message.mjs \"$1\"",
     "pre-commit": "node scripts/verify/verify-lockfile-sync.mjs && pnpm run security:leaks:staged && pnpm run type-check && pnpm run lint && pnpm run test:coverage && pnpm run test:mutation:changed",
-    "pre-push": "node scripts/verify/verify-lockfile-sync.mjs && pnpm run security:leaks:staged && pnpm run type-check && pnpm run lint && pnpm run test:coverage && pnpm run test:mutation:changed && pnpm run security:leaks:history && pnpm run test:coverage:v8 && pnpm run build && node scripts/checks/performance-budgets.mjs && pnpm run test:pages:parity && pnpm run seo:check"
+    "pre-push": "node scripts/verify/verify-lockfile-sync.mjs && pnpm run security:leaks:staged && pnpm run type-check && pnpm run lint && pnpm run test:coverage && pnpm run test:mutation:changed && pnpm run security:leaks:history && pnpm run test:coverage:v8 && pnpm run build && node scripts/checks/performance-budgets.mjs && pnpm run test:a11y:built && pnpm run test:pages:parity && pnpm run seo:check"
   },
   "scripts": {
     "prepare": "simple-git-hooks",
@@ -66,6 +66,7 @@
     "test:mutation:changed": "node scripts/verify/run-mutation-on-changed-files.mjs",
     "test:a11y:contracts": "vitest run src/app/wcag-contract.test.tsx src/app/a11y-regressions.test.tsx src/components/sections-a11y.test.tsx src/components/navigation-a11y.test.tsx src/components/faq-a11y.test.tsx src/components/ui/keyboard-shortcuts.test.tsx",
     "test:a11y:scanners": "node scripts/checks/run-a11y-scanners.mjs",
+    "test:a11y:built": "node scripts/checks/axe-built-pages.mjs",
     "test:a11y:external": "node scripts/checks/run-pa11y-external.mjs",
     "test:a11y:automated": "pnpm run test:a11y:contracts && pnpm run test:a11y:scanners",
     "test:a11y:ci": "pnpm run test:a11y:contracts && pnpm run test:a11y:scanners && pnpm run test:a11y:external",
@@ -103,6 +104,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-istanbul": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.5.0",
     "jsdom": "^31.0.1",

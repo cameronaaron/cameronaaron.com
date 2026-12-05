@@ -164,7 +164,7 @@ export default function CommandPalette() {
                   }}
                   placeholder="Jump to a section or open a link…"
                   aria-label="Search commands"
-                  className="w-full bg-transparent py-4 text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+                  className="w-full bg-transparent py-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
                   data-testid="command-palette-input"
                 />
                 <kbd className="hidden rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] text-muted-foreground sm:block">Esc</kbd>
@@ -204,7 +204,7 @@ export default function CommandPalette() {
                             )
                           )}
                         </span>
-                        <span className="font-data text-[10px] text-muted-foreground/80">
+                        <span className="font-data text-[10px] text-muted-foreground">
                           {match.recent ? 'Recent' : match.command.hint}
                         </span>
                       </button>

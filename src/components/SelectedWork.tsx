@@ -1,6 +1,10 @@
 import { capstone } from '@/data/capstone';
 
-/** Static, keyboard-accessible entry points. The artwork responds entirely in CSS. */
+/** Static, keyboard-accessible entry points. The artwork responds entirely in CSS.
+ *  Each card is an article whose title is the link; the link's ::after covers
+ *  the card, so the whole surface clicks while the link's name stays its
+ *  title (a whole-card <a> named by aria-labelledby hides most of its visible
+ *  text from that name, which axe fails as label-content-name-mismatch). */
 export default function SelectedWork() {
   return (
     <section id="selected-work" className="selected-work" aria-labelledby="selected-work-heading">
@@ -14,7 +18,7 @@ export default function SelectedWork() {
         </div>
 
         <div className="selected-work-grid">
-          <a className="work-door work-door-film vt-capstone" href="/capstone" aria-labelledby="work-film-title" aria-describedby="work-film-description">
+          <article className="work-door work-door-film vt-capstone">
             <div className="work-door-top"><span>01 / Education &amp; storytelling</span><span className="work-door-arrow" aria-hidden="true">↗</span></div>
             <div className="work-film-art" aria-hidden="true">
               <span className="work-film-frame work-film-frame-back" />
@@ -23,13 +27,13 @@ export default function SelectedWork() {
             </div>
             <div className="work-door-copy">
               <p className="selected-work-eyebrow">A five-part educational video series</p>
-              <h3 id="work-film-title">{capstone.shortTitle}</h3>
+              <h3><a className="work-door-link" href="/capstone" aria-describedby="work-film-description">{capstone.shortTitle}</a></h3>
               <p id="work-film-description">Making the higher-education journey of thrice-exceptional Black male students visible.</p>
-              <span className="work-door-action">Explore the capstone <span aria-hidden="true">↗</span></span>
+              <span className="work-door-action" aria-hidden="true">Explore the capstone <span>↗</span></span>
             </div>
-          </a>
+          </article>
 
-          <a className="work-door work-door-play" href="#research-playground" aria-labelledby="work-play-title" aria-describedby="work-play-description">
+          <article className="work-door work-door-play">
             <div className="work-door-top"><span>02 / Research you can touch</span><span className="work-door-arrow" aria-hidden="true">↗</span></div>
             <div className="work-play-art" aria-hidden="true">
               <span className="work-play-orbit work-play-orbit-outer" />
@@ -40,11 +44,11 @@ export default function SelectedWork() {
             </div>
             <div className="work-door-copy">
               <p className="selected-work-eyebrow">Interactive companions to the research</p>
-              <h3 id="work-play-title">Follow your curiosity.</h3>
+              <h3><a className="work-door-link" href="#research-playground" aria-describedby="work-play-description">Follow your curiosity.</a></h3>
               <p id="work-play-description">Chase a robot. Think divergently. Keep a conversation alive. Explore ideas by playing with them.</p>
-              <span className="work-door-action">Enter the playground <span aria-hidden="true">↗</span></span>
+              <span className="work-door-action" aria-hidden="true">Enter the playground <span>↗</span></span>
             </div>
-          </a>
+          </article>
         </div>
         <div className="selected-work-footer"><a href="#contact">Have something in mind? Let’s talk <span aria-hidden="true">↗</span></a></div>
       </div>

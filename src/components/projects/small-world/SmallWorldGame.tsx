@@ -123,7 +123,7 @@ export default function SmallWorldGame() {
         {complete ? getResultText(state) : `${formatHops(hops(state.chain))} so far.`}
       </p>
       {mutualityNote ? (
-        <p className="mb-3 text-sm text-warning/90" data-testid="small-world-note">
+        <p className="mb-3 text-sm text-warning" data-testid="small-world-note">
           {mutualityNote}
         </p>
       ) : null}
@@ -151,7 +151,7 @@ export default function SmallWorldGame() {
         ) : null}
       </div>
 
-      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80">
+      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
         The crawler&rsquo;s tour mode walks the true shortest path between friend groups, found by breadth-first search.
         It also records which direction each link was seen in, because Instagram caps the followers list far more than
         the following list: a link seen one way may just be the other half going unobserved.

@@ -188,7 +188,7 @@ describe('FULFILLMENT_STYLES', () => {
   it('pins the exact label and className for each state', () => {
     expect(FULFILLMENT_STYLES.completed).toEqual({
       label: 'Completed',
-      className: 'border-success/25 bg-success/10 text-success',
+      className: 'border-success/25 bg-success/5 text-success',
       showPulse: false,
     });
     expect(FULFILLMENT_STYLES['in-progress']).toEqual({

@@ -277,7 +277,7 @@ describe('presentation', () => {
     expect(getGuessVisualState(guessed, game.reader)).toBe('reader');
     expect(getGuessVisualState(guessed, other)).toBe('wrong-guess');
     expect(getGuessVisualState(guessed, third)).toBe('idle');
-    expect(getGuessClassName('reader')).toBe('border-success/70 bg-success/15');
+    expect(getGuessClassName('reader')).toBe('border-success/70 bg-success/5');
     expect(getGuessClassName('wrong-guess')).toBe('border-danger/70 bg-danger/15');
     expect(getGuessClassName('idle')).toBe('border-foreground/15 bg-foreground/5 hover:border-primary/60');
     expect(getModeClassName(true)).toBe('border-primary/60 bg-primary/15 text-foreground');

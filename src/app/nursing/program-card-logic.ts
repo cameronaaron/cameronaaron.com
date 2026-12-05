@@ -16,7 +16,7 @@ export interface ChemistryBadge {
 export function getChemistryBadge(requiresChemistry: boolean): ChemistryBadge {
   return requiresChemistry
     ? { label: 'Chemistry required', className: 'border-warning/25 bg-warning/10 text-warning' }
-    : { label: 'No chemistry required', className: 'border-success/25 bg-success/10 text-success' };
+    : { label: 'No chemistry required', className: 'border-success/25 bg-success/5 text-success' };
 }
 
 /** Completed-count / total-count for the small "x/y" badge on a program card. */

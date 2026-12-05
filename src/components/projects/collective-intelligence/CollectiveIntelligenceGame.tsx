@@ -111,7 +111,7 @@ export default function CollectiveIntelligenceGame() {
           type="button"
           onClick={handleShowAllStars}
           data-testid="ci-allstars"
-          className="min-h-[44px] rounded-full border border-warning/40 bg-warning/10 px-5 text-sm font-medium text-warning transition-colors hover:bg-warning/20"
+          className="min-h-[44px] rounded-full border border-warning/40 bg-warning/5 px-5 text-sm font-medium text-warning transition-colors hover:bg-warning/10"
         >
           Draft the four highest IQs
         </button>
@@ -157,7 +157,7 @@ export default function CollectiveIntelligenceGame() {
         </p>
       )}
 
-      <p className="mt-5 text-xs text-muted-foreground/80">
+      <p className="mt-5 text-xs text-muted-foreground">
         Scoring model after Woolley, Chabris, Pentland, Hashmi &amp; Malone (2010),{' '}
         <em>Evidence for a Collective Intelligence Factor in the Performance of Human Groups</em>, Science
         330:686&ndash;688.

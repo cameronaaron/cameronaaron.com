@@ -138,7 +138,7 @@ export default function ToxoplasmaMaze() {
         </button>
       ) : null}
 
-      <p className="mt-5 text-xs text-muted-foreground/80">
+      <p className="mt-5 text-xs text-muted-foreground">
         Behaviour model after Berdoy, Webster &amp; Macdonald (2000),{' '}
         <em>Fatal attraction in rats infected with Toxoplasma gondii</em>, Proc. R. Soc. B 267:1591.
       </p>

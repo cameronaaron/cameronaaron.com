@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="min-h-svh flex items-center justify-center bg-background px-6">
       <div className="text-center max-w-md">
         <div className="mx-auto mb-6 h-px w-24 bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
-        <p className="text-[11px] font-semibold text-primary/80 mb-4">
+        <p className="text-[11px] font-semibold text-primary mb-4">
           404
         </p>
         <h1 className="text-4xl font-bold text-foreground mb-3">Page Not Found</h1>

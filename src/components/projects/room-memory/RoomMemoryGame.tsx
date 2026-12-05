@@ -146,7 +146,7 @@ export default function RoomMemoryGame() {
           {describeBody(initialRoom.body)}
         </span>
       </p>
-      <p className="mt-4 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80">
+      <p className="mt-4 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
         The field, its deposits and its colours are the installation&rsquo;s own. The room never sees an image of you —
         only where you are and how fast you move. Time runs 900× fast here: the gallery&rsquo;s{' '}
         {GALLERY_HALF_LIFE_MINUTES}-minute memory half-life becomes {DEMO_HALF_LIFE_SECONDS} seconds.

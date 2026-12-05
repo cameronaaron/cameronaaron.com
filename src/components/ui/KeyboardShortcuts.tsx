@@ -142,7 +142,7 @@ export default function KeyboardShortcuts() {
                     <span className="flex items-center gap-1 text-xs" aria-hidden="true">
                       {shortcut.keys.map((key, i) => (
                         <span key={i} className="flex items-center gap-1">
-                          {i > 0 ? <span className="text-muted-foreground/50">then</span> : null}
+                          {i > 0 ? <span className="text-muted-foreground">then</span> : null}
                           <kbd className="min-w-[1.75rem] rounded-md border border-foreground/10 bg-foreground/10 px-1.5 py-0.5 text-center font-mono text-[11px] text-foreground">
                             {key}
                           </kbd>

@@ -99,10 +99,14 @@ runs on every push to `master` and every pull request, in addition to the
 local hooks). Push after every commit (or at least before ending a session)
 anyway so work is backed up and CI gets a chance to run as a second,
 independent check. **Then read the result** (`gh run list --limit 5`). CI's
-Lighthouse jobs are the only gate that runs axe against the built page, and
-pre-push does not run them: the framer-motion 15 upgrade turned both red
-(accessibility 0.97) and three pushes went out on top of it before anyone
-looked (2026-12-05).
+Lighthouse jobs audit only the home page, and twice on 2026-12-05 they were
+the first place an accessibility failure showed (accessibility 0.97: the
+framer-motion 15 upgrade, then 18px testimonial links). Pre-push now runs
+axe itself (`pnpm run test:a11y:built`, `scripts/checks/axe-built-pages.mjs`)
+against every built page at 360, 390, 412, 768 and 1350px. Width matters: the
+testimonial links failed only at 412px, where their text wraps. Against the
+build before its fixes it reported that failure, two mislabelled cards on the
+home page, and low-contrast text on five pages Lighthouse never opens.
 `pnpm run test:complexity` is a fast, offline, manually-run subset for quick
 iteration — it is not the commit gate.
 
@@ -216,7 +220,8 @@ src/app/bridging-transitions/page.test.tsx            # poster landing page: sec
 src/app/bridging-transitions/PlaylistTheater.test.tsx # facade-before-iframe, rail selection, tap targets
 src/hooks/use-performance-profile.test.tsx  # tier derivation, reactive updates
 src/components/ui/ui-coverage-hardening.test.tsx  # SmoothScroll, command palette, shortcuts…
-src/design-token-contract.test.ts       # semantic colour tokens only; palette pinned at WCAG AA contrast
+src/design-token-contract.test.ts       # semantic colour tokens only; palette pinned at WCAG AA contrast, incl. text over tints/hover/reduced opacity
+src/axe-built-pages-contract.test.ts    # the pre-push axe gate's page discovery and file serving
 src/components/hero-coverage.test.tsx  # hero is static server HTML; LCP candidates never start hidden
 src/data/data-complete.test.ts         # data completeness + LACCD/CHEM 051/Dean's Honor assertions
 src/components/education-ordering.test.tsx  # education card order + pulse indicator contract

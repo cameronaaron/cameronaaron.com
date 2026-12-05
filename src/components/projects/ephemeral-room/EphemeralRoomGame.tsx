@@ -205,7 +205,7 @@ export default function EphemeralRoomGame() {
         </p>
       )}
 
-      <p className="mt-5 text-xs text-muted-foreground/80">
+      <p className="mt-5 text-xs text-muted-foreground">
         Arrivals are modelled as a Poisson process, so survival per silence window is 1&nbsp;&minus;&nbsp;e^(&minus;λT).
       </p>
     </div>

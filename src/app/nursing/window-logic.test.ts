@@ -153,7 +153,7 @@ describe('WINDOW_STATUS_STYLES', () => {
   it('pins the exact label and className for every status', () => {
     expect(WINDOW_STATUS_STYLES.open).toEqual({
       label: 'Open now',
-      className: 'border-success/25 bg-success/10 text-success',
+      className: 'border-success/25 bg-success/5 text-success',
     });
     expect(WINDOW_STATUS_STYLES['closing-soon']).toEqual({
       label: 'Closing soon',

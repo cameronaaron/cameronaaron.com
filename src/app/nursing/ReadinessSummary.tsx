@@ -13,7 +13,7 @@ export default function ReadinessSummary({ readiness }: ReadinessSummaryProps) {
         <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${style.className}`}>
           {style.label} readiness
         </span>
-        <span className="text-xs font-medium text-primary/80">{readiness.percentComplete}% complete</span>
+        <span className="text-xs font-medium text-primary">{readiness.percentComplete}% complete</span>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{readiness.rationale}</p>
     </div>

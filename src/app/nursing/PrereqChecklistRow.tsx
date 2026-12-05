@@ -15,7 +15,7 @@ export default function PrereqChecklistRow({ match }: PrereqChecklistRowProps) {
           <p className="truncate text-xs text-muted-foreground">{match.bestCourse.course}</p>
         ) : null}
         {match.requirement.notes ? (
-          <p className="truncate text-xs text-primary/70">{match.requirement.notes}</p>
+          <p className="truncate text-xs text-primary">{match.requirement.notes}</p>
         ) : null}
       </div>
       <span

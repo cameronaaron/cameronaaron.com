@@ -93,10 +93,10 @@ export default function TwiceExceptionalGame() {
       </p>
 
       <div className="mb-5 rounded-xl border border-foreground/10 bg-surface p-5">
-        <span className="block text-xs text-primary/80">
+        <span className="block text-xs text-primary">
           Signature strength &mdash; start here
         </span>
-        <span className="mt-1 block text-xs text-muted-foreground/80">
+        <span className="mt-1 block text-xs text-muted-foreground">
           What this student does exceptionally well. Baum&rsquo;s model treats this as the real starting point for
           identification, not a detail to notice after the numbers.
         </span>
@@ -108,7 +108,7 @@ export default function TwiceExceptionalGame() {
       <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl border border-foreground/10 bg-surface p-5 sm:grid-cols-2">
         <div>
           <span className="block text-xs text-muted-foreground">Composite score</span>
-          <span className="mt-1 block text-xs text-muted-foreground/80">
+          <span className="mt-1 block text-xs text-muted-foreground">
             One overall test score, like an IQ score. Typical range: {AVERAGE_COMPOSITE_MIN}&ndash;
             {AVERAGE_COMPOSITE_MAX}.
           </span>
@@ -123,7 +123,7 @@ export default function TwiceExceptionalGame() {
         </div>
         <div>
           <span className="block text-xs text-muted-foreground">Subtest scatter</span>
-          <span className="mt-1 block text-xs text-muted-foreground/80">
+          <span className="mt-1 block text-xs text-muted-foreground">
             The gap between this student&rsquo;s strongest and weakest subject scores. A gap of{' '}
             {NOTABLE_SCATTER_THRESHOLD}+ points is wide enough to be worth a second look &mdash; but it is still just
             another number, not where a real evaluation would start.
@@ -182,7 +182,7 @@ export default function TwiceExceptionalGame() {
         </button>
       ) : null}
 
-      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80" data-testid="te-masking">
+      <p className="mt-6 border-t border-foreground/10 pt-4 text-xs text-muted-foreground" data-testid="te-masking">
         {getMaskingSummary(scoreState)}
       </p>
     </div>

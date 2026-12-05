@@ -71,7 +71,7 @@ export default function DivergentThinkingGame() {
             key={category}
             className={`rounded-full border px-3 py-1 text-xs transition-colors ${
               reachedCategories.has(category)
-                ? 'border-success/60 bg-success/15 text-success'
+                ? 'border-success/60 bg-success/5 text-success'
                 : 'border-foreground/15 bg-foreground/5 text-muted-foreground'
             }`}
           >
@@ -120,7 +120,7 @@ export default function DivergentThinkingGame() {
         Try a different object
       </button>
 
-      <p className="mt-5 text-xs text-muted-foreground/80">
+      <p className="mt-5 text-xs text-muted-foreground">
         Task after Guilford&rsquo;s Alternative Uses. Adults with ADHD score higher on divergent measures like this one
         (White &amp; Shah, 2006, <em>Personality and Individual Differences</em> 40:1121&ndash;1131) — the same reduced
         cognitive inhibition that makes rule-bound focus harder makes leaving a category easier. A trade-off, not a

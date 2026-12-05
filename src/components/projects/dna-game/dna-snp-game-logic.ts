@@ -195,7 +195,7 @@ export function getOptionVisualState(option: string, round: Round, chosen: strin
 }
 
 export function getOptionClassName(state: OptionVisualState): string {
-  if (state === 'correct') return 'border-success/70 bg-success/15';
+  if (state === 'correct') return 'border-success/70 bg-success/5';
   if (state === 'wrong') return 'border-danger/70 bg-danger/15';
   if (state === 'dimmed') return 'border-foreground/10 bg-foreground/[0.02] opacity-60';
   return 'border-foreground/15 bg-foreground/5 hover:border-primary/60 hover:bg-primary/10';

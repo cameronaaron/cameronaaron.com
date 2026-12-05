@@ -129,7 +129,7 @@ export default function TohokuDialectGame() {
         </button>
       ) : null}
 
-      <dl className="mt-6 grid grid-cols-1 gap-2 border-t border-foreground/10 pt-4 text-xs text-muted-foreground/80 sm:grid-cols-3">
+      <dl className="mt-6 grid grid-cols-1 gap-2 border-t border-foreground/10 pt-4 text-xs text-muted-foreground sm:grid-cols-3">
         {(Object.keys(RULE_PROFILES) as Array<keyof typeof RULE_PROFILES>).map((rule) => (
           <div key={rule}>
             <dt className="font-medium text-foreground/70">{RULE_PROFILES[rule].label}</dt>

@@ -90,7 +90,7 @@ export const FULFILLMENT_STYLES: Record<
 > = {
   completed: {
     label: 'Completed',
-    className: 'border-success/25 bg-success/10 text-success',
+    className: 'border-success/25 bg-success/5 text-success',
     showPulse: false,
   },
   'in-progress': {

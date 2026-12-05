@@ -38,7 +38,7 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
                   href={testimonial.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-primary transition-colors"
+                  className="inline-flex min-h-6 items-center hover:text-primary transition-colors"
                   aria-label={getProfileAriaLabel(testimonial.name)}
                 >
                   {testimonial.name}
@@ -55,7 +55,7 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
                     href={testimonial.companyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-primary transition-colors"
+                    className="inline-flex min-h-6 items-center hover:text-primary transition-colors"
                     aria-label={getCompanyAriaLabel(testimonial.company)}
                   >
                     {testimonial.company}
@@ -74,7 +74,7 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
                   href={testimonial.originalPostUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-primary transition-colors"
+                  className="inline-flex min-h-6 items-center hover:text-primary transition-colors"
                   aria-label={getOriginalPostAriaLabel(testimonial.name)}
                 >
                   Original post
