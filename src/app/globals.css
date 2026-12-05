@@ -315,6 +315,81 @@
   .section-header p { margin-top: 0; padding-bottom: 0.5rem; }
 }
 
+/* ── Motion, in CSS ─────────────────────────────────────────────────────────
+   Entrances are tied to the scroll position, not to a script: an element
+   rises and fades in over the first stretch after its top edge crosses the
+   bottom of the screen. The browser runs it on the compositor from a view
+   timeline, so it costs no JavaScript, no hydration and no observer.
+
+   Progressive enhancement, on purpose. A browser without view timelines, a
+   printer, and a visitor who asked for less motion all skip this block and
+   get the content as it is: nothing is hidden unless the same rule that hides
+   it can also reveal it.
+
+   Keyframes use `transform`, and the hover lifts below use `translate`, so
+   the two compose instead of overwriting each other. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes reveal-rise { from { opacity: 0; transform: translateY(1.25rem); } }
+    .reveal {
+      animation: reveal-rise cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-step, 0) * 1.75rem) entry calc(11rem + var(--reveal-step, 0) * 1.75rem);
+    }
+    /* Cards that share a row arrive one after another, not as a block. */
+    .reveal-cascade > :nth-child(3n + 2) { --reveal-step: 1; }
+    .reveal-cascade > :nth-child(3n) { --reveal-step: 2; }
+
+    /* A skill bar fills as it scrolls in. */
+    @keyframes bar-fill { from { transform: scaleX(0); } }
+    .skill-bar-fill {
+      transform-origin: left;
+      animation: bar-fill cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 12rem;
+    }
+
+    /* The experience timeline's line fills as its list crosses the screen.
+       The track owns the timeline: it is the element whose position is
+       measured, and it is not the one being transformed. */
+    @keyframes timeline-fill { from { transform: scaleY(0); } }
+    .experience-timeline-track { view-timeline: --experience-track block; }
+    .experience-timeline-fill {
+      transform-origin: top;
+      animation: timeline-fill linear both;
+      animation-timeline: --experience-track;
+      animation-range: cover;
+    }
+  }
+}
+
+/* Content that replaces other content in place (the spotlight quote, the
+   filtered grid, the "top skill" line) arrives with a short rise. Time-based:
+   React remounts the element by key, and a fresh element restarts it. */
+@keyframes swap-in { from { opacity: 0; transform: translateY(0.75rem); } }
+.swap-in { animation: swap-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+/* The answer to a pointer on a card or a button: a small lift, and a press.
+   Hover-capable pointers only, so a tap on a phone does not leave a card
+   stuck in its raised state. */
+/* One declaration carries the colour changes too: a second `transition` on
+   the same element (Tailwind's transition-colors) would replace this one. */
+.lift {
+  transition:
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms, background-color 200ms, border-color 200ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover { translate: 0 -0.1875rem; }
+}
+.lift:active { scale: 0.985; }
+@media (prefers-reduced-motion: reduce) {
+  .lift:hover { translate: none; }
+  .lift:active { scale: none; }
+  .swap-in { animation: none; }
+}
+
 .experience-entry { scroll-margin-top: 7rem; }
 .experience-phases { border: 0; background: transparent; padding: 0; justify-content: flex-start; backdrop-filter: none; }
 .experience-links { justify-content: flex-start; gap: 0.5rem; }

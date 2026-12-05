@@ -181,19 +181,22 @@ describe('Experience — sort is memoized', () => {
   });
 });
 
-describe('Projects — collection build is memoized', () => {
-  it('imports useMemo', () => {
+// Projects became a Server Component in 2026-12. Constraint #14 exempts those:
+// they render once, at build time, so a memo would only add a hook to a file
+// that must not have any. What still matters is that the build happens once
+// per render and not inside the JSX.
+describe('Projects — collection build runs once per render', () => {
+  it('is a Server Component, so the build runs once at build time', () => {
     const src = read('src/components/Projects.tsx');
-    expect(src).toContain('useMemo');
+    expect(src).not.toMatch(/^['"]use client['"]/m);
+    expect(src).not.toContain('useMemo');
   });
 
-  it('buildProjectCollections is inside useMemo, not a bare top-level call', () => {
+  it('builds the collections in one call, ahead of the JSX', () => {
     const src = read('src/components/Projects.tsx');
-    expect(src).toContain('buildProjectCollections(projects)');
-    // Must NOT appear as a direct destructuring without useMemo
-    expect(src).not.toMatch(/^\s*const\s+\{[^}]+\}\s*=\s*buildProjectCollections/m);
-    // Must be wrapped
-    expect(src).toContain('useMemo(');
+    const calls = src.match(/buildProjectCollections\(projects\)/g) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(src.indexOf('buildProjectCollections(projects)')).toBeLessThan(src.indexOf('return ('));
   });
 });
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { memo } from 'react';
-import { m } from 'framer-motion';
 import type { Testimonial } from '@/data/testimonials';
 import SpotlightCard from '@/components/ui/SpotlightCard';
 import {
@@ -14,23 +13,16 @@ import {
 
 interface TestimonialCardProps {
   testimonial: Testimonial;
-  index: number;
 }
 
 // Memoized: Testimonials.tsx's relationship filter re-renders every visible
 // card on every click. `testimonial` is a stable object reference (the
-// filter/sort helpers in ./logic never clone items), so a card whose filtered
-// position didn't shift skips re-rendering entirely — measured contributor to
+// filter/sort helpers in ./testimonials-logic never clone items) and is the
+// only prop, so a card that stays visible skips re-rendering entirely — measured contributor to
 // the filter interaction's INP (scripts/checks/measure-interaction-latency.mjs).
-function TestimonialCard({ testimonial, index }: TestimonialCardProps) {
+function TestimonialCard({ testimonial }: TestimonialCardProps) {
   return (
-    <m.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.1 }}
-      className="h-full"
-    >
+    <div className="h-full">
       <SpotlightCard className={getTestimonialCardClass(testimonial.featured)}>
         {/* Testimonial Text */}
         <p className="text-foreground mb-6 leading-relaxed line-clamp-5">
@@ -92,7 +84,7 @@ function TestimonialCard({ testimonial, index }: TestimonialCardProps) {
           </div>
         </div>
       </SpotlightCard>
-    </m.div>
+    </div>
   );
 }
 

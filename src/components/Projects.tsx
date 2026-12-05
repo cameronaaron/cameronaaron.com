@@ -1,7 +1,6 @@
-'use client';
-
-import { m } from 'framer-motion';
-import { useMemo } from 'react';
+// Server Component: the section is rendered at build time and hydrates only
+// its islands (each card's spotlight, each playable companion's disclosure).
+// Its entrances are the CSS `.reveal` rule, so nothing here needs a hook.
 import { projects } from '@/data/projects';
 import SectionHeader from '@/components/ui/SectionHeader';
 import FeaturedProject from '@/components/projects/FeaturedProject';
@@ -10,10 +9,8 @@ import ProjectDemoDisclosure from '@/components/projects/ProjectDemoDisclosure';
 import { buildProjectCollections } from '@/components/projects/projects-logic';
 
 export default function Projects() {
-  const { featuredProjects, playableProjects, otherProjects, researchSignals } = useMemo(
-    () => buildProjectCollections(projects),
-    [],
-  );
+  const { featuredProjects, playableProjects, otherProjects, researchSignals } =
+    buildProjectCollections(projects);
 
   return (
     <section id="projects" className="py-20 md:py-28 relative" aria-labelledby="projects-heading">
@@ -39,38 +36,21 @@ export default function Projects() {
           </div>
         </div>
 
-        <m.div
-          className="space-y-20 mb-20"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={{
-            hidden: {},
-            visible: {
-              transition: {
-                staggerChildren: 0.3
-              }
-            }
-          }}
-        >
+        <div className="space-y-20 mb-20">
           {featuredProjects.map((project, index) => (
-            <m.div
+            <div
               key={project.title}
+              className="reveal"
               data-testid={`featured-project-item-${index}`}
               data-period={project.period}
-              variants={{
-                hidden: { opacity: 0, y: 16 },
-                visible: { opacity: 1, y: 0 }
-              }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
             >
               <FeaturedProject project={project} index={index} />
               {project.interactiveDemo ? (
                 <ProjectDemoDisclosure demo={project.interactiveDemo} projectTitle={project.title} defaultOpen />
               ) : null}
-            </m.div>
+            </div>
           ))}
-        </m.div>
+        </div>
 
         {/* Projects that ship a playable companion, each paired with its own
             game rather than pointing at one stacked further down the page. */}
@@ -88,34 +68,13 @@ export default function Projects() {
           ))}
         </div>
 
-        <m.div 
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={{
-            hidden: {},
-            visible: {
-              transition: {
-                staggerChildren: 0.1
-              }
-            }
-          }}
-        >
+        <div className="reveal-cascade grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
           {otherProjects.map((project, index) => (
-            <m.div
-              key={project.title}
-              variants={{
-                hidden: { opacity: 0, y: 16, scale: 1 },
-                visible: { opacity: 1, y: 0, scale: 1 }
-              }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-            >
+            <div key={project.title} className="reveal">
               <ProjectCard project={project} index={index} />
-            </m.div>
+            </div>
           ))}
-        </m.div>
+        </div>
 
       </div>
     </section>

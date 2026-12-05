@@ -1,6 +1,5 @@
 'use client';
 
-import { AnimatePresence, m } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { testimonials } from '@/data/testimonials';
 import SectionHeader from '@/components/ui/SectionHeader';
@@ -48,50 +47,35 @@ export default function Testimonials() {
         />
 
         {spotlightTestimonial ? (
-          <m.div
-            initial={{ opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
-            className="mb-12"
-          >
+          <div className="reveal mb-12">
             <SpotlightCard className="relative overflow-hidden rounded-3xl p-8 md:p-12">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-primary">
                   Spotlight recommendation
                 </p>
                 <div className="flex items-center gap-2">
-                  <m.button
+                  <button
                     type="button"
                     onClick={() => cycleSpotlight(-1)}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="min-h-[36px] rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/45"
+                    className="lift min-h-[36px] rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-xs font-semibold text-foreground hover:border-foreground/45"
                     aria-label="Show previous testimonial"
                   >
                     Previous
-                  </m.button>
-                  <m.button
+                  </button>
+                  <button
                     type="button"
                     onClick={() => cycleSpotlight(1)}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="min-h-[36px] rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/45"
+                    className="lift min-h-[36px] rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-xs font-semibold text-foreground hover:border-foreground/45"
                     aria-label="Show next testimonial"
                   >
                     Next
-                  </m.button>
+                  </button>
                 </div>
               </div>
 
-              <AnimatePresence mode="wait">
-                <m.div
-                  key={`${spotlightTestimonial.name}-${spotlightTestimonial.date}`}
-                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                  transition={{ duration: 0.32, ease: 'easeOut' }}
-                >
+              {/* Keyed by the quote: a new one is a new element, and a new
+                  element restarts the `swap-in` rise. */}
+              <div key={`${spotlightTestimonial.name}-${spotlightTestimonial.date}`} className="swap-in">
                   <p className="font-display mb-8 max-w-[62ch] text-xl leading-snug text-foreground md:text-[1.625rem] md:leading-[1.36]">
                     “{spotlightTestimonial.text}”
                   </p>
@@ -102,30 +86,21 @@ export default function Testimonials() {
                     <span aria-hidden="true">•</span>
                     <span>{spotlightTestimonial.date}</span>
                   </div>
-                </m.div>
-              </AnimatePresence>
+              </div>
             </SpotlightCard>
-          </m.div>
+          </div>
         ) : null}
 
-        <m.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="mb-8 flex flex-wrap items-center gap-2"
-        >
+        <div className="reveal mb-8 flex flex-wrap items-center gap-2">
           {RELATIONSHIP_OPTIONS.map((option) => {
             const isActive = relationshipFilter === option.key;
 
             return (
-              <m.button
+              <button
                 key={option.key}
                 type="button"
                 onClick={() => setRelationshipFilter(option.key)}
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`lift rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
                   isActive
                     ? 'border-transparent bg-accent text-accent-foreground'
                     : 'border-foreground/12 bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground'
@@ -133,49 +108,40 @@ export default function Testimonials() {
                 aria-pressed={isActive}
               >
                 {option.label}
-              </m.button>
+              </button>
             );
           })}
-        </m.div>
+        </div>
 
-        <m.div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8" layout>
-          <AnimatePresence mode="popLayout">
-            {visibleTestimonials.length === 0 ? (
-              <m.div
-                key={`empty-${relationshipFilter}`}
-                className="col-span-full rounded-2xl border border-foreground/12 bg-surface px-6 py-10 text-center"
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={{ duration: 0.28, ease: 'easeOut' }}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
+          {visibleTestimonials.length === 0 ? (
+            <div
+              key={`empty-${relationshipFilter}`}
+              className="swap-in col-span-full rounded-2xl border border-foreground/12 bg-surface px-6 py-10 text-center"
+            >
+              <p className="text-lg font-semibold text-foreground">No testimonials in this filter yet.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Try All Voices, Managers, or Colleagues to explore more recommendations.</p>
+            </div>
+          ) : (
+            visibleTestimonials.map((testimonial, index) => (
+              // Key intentionally excludes relationshipFilter: a testimonial
+              // that stays visible across a filter change (e.g. shown under
+              // both "All" and "Managers") keeps its element, so only the
+              // cards a filter adds are new and play the `swap-in` rise.
+              // Remounting every card on every click was a measured
+              // contributor to this interaction's INP
+              // (scripts/checks/measure-interaction-latency.mjs).
+              <div
+                key={`${testimonial.name}-${testimonial.date}`}
+                data-testid={`testimonial-item-${index}`}
+                className="swap-in"
+                style={{ animationDelay: `${getTestimonialStaggerDelay(index)}s` }}
               >
-                <p className="text-lg font-semibold text-foreground">No testimonials in this filter yet.</p>
-                <p className="mt-2 text-sm text-muted-foreground">Try All Voices, Managers, or Colleagues to explore more recommendations.</p>
-              </m.div>
-            ) : (
-              visibleTestimonials.map((testimonial, index) => (
-                // Key intentionally excludes relationshipFilter: a testimonial
-                // that stays visible across a filter change (e.g. shown under
-                // both "All" and "Managers") must keep the same identity, or
-                // Framer Motion tears it down and remounts it on every filter
-                // click — re-running whileInView/IntersectionObserver setup
-                // for every surviving card, not just the newly-shown ones.
-                // Measured contributor to this interaction's INP exceeding
-                // budget (scripts/checks/measure-interaction-latency.mjs).
-                <m.div
-                  key={`${testimonial.name}-${testimonial.date}`}
-                  data-testid={`testimonial-item-${index}`}
-                  initial={{ opacity: 0, y: 22, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                  transition={{ duration: 0.34, ease: 'easeOut', delay: getTestimonialStaggerDelay(index) }}
-                >
-                  <TestimonialCard testimonial={testimonial} index={index} />
-                </m.div>
-              ))
-            )}
-          </AnimatePresence>
-        </m.div>
+                <TestimonialCard testimonial={testimonial} />
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </section>
   );

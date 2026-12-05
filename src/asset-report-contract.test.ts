@@ -113,6 +113,38 @@ describe('asset reporting and build integrity', () => {
     expect(run(fixture(validHome + hidden + halfVisible)).stderr).not.toContain('Nearly-hidden content');
   });
 
+  it('rejects a scroll-driven element inside a box the CSS makes a scroll container', () => {
+    // The exact shape that stopped every skill bar at 11% (2026-12-05).
+    const css = '.overflow-hidden{overflow:hidden}.overflow-clip{overflow:clip}' +
+      '.md\\:overflow-y-auto{overflow-y:auto}.work-door{position:relative;overflow:hidden}';
+    const withCss = (home: string) => {
+      const root = fixture(validHome + home);
+      writeFileSync(join(root, 'out', '_next', 'static', 'chunks', 'site.css'), css);
+      return run(root);
+    };
+    const bar = (track: string) =>
+      `<div class="h-1.5 ${track} relative"><div class="skill-bar-fill h-full" style="width:92%"></div></div>`;
+
+    const trapped = withCss(bar('overflow-hidden'));
+    expect(trapped.status).toBe(1);
+    expect(trapped.stderr).toContain('Scroll animation in a scroll container: out/index.html has .skill-bar-fill inside <div');
+
+    // Responsive (escaped) utilities and hand-written rules count too, and the
+    // ancestor need not be the parent.
+    expect(withCss(`<section class="md:overflow-y-auto"><p><span class="reveal">x</span></p></section>`).stderr)
+      .toContain('.reveal inside <section');
+    expect(withCss(`<a class="work-door"><div class="reveal">x</div></a>`).stderr).toContain('.reveal inside <a');
+
+    // Clipping is fine, so is a closed scroll container that came before, and
+    // so is a void element between them.
+    const clean = withCss(
+      bar('overflow-clip') +
+        '<div class="overflow-hidden"><img src="/a.avif"><br></div>' +
+        '<div class="reveal"><img src="/b.avif"></div>',
+    );
+    expect(clean.stderr).not.toContain('Scroll animation in a scroll container');
+  });
+
   it('rejects a page the build did not stamp with a Content-Security-Policy', () => {
     const root = fixture();
     writeFileSync(join(root, 'out', 'capstone.html'), '<!DOCTYPE html><html><head></head><body></body></html>');

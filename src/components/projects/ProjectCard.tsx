@@ -1,10 +1,5 @@
-'use client';
-
-import { m } from 'framer-motion';
-import { useMemo } from 'react';
 import type { Project } from '@/data/projects';
 import SpotlightCard from '@/components/ui/SpotlightCard';
-import { useInteractionMode } from '@/hooks/useInteractionMode';
 import {
   getProjectCardCta,
   getProjectCardLinkProps,
@@ -18,24 +13,19 @@ interface ProjectCardProps {
 }
 
 export default function ProjectCard({ project, index }: ProjectCardProps) {
-  const { enableHoverMotion, prefersReducedMotion } = useInteractionMode();
-  // Derived values are memoized so a parent re-render does zero recomputation.
-  const readingMinutes = useMemo(() => getProjectReadingMinutes(project.description), [project.description]);
-  const topTags = useMemo(() => getProjectTopTags(project.tags), [project.tags]);
-  const linkProps = useMemo(() => getProjectCardLinkProps(project.link), [project.link]);
+  // A Server Component: these run once, at build time. The card's entrance
+  // belongs to whoever lays it out (the grid wraps it in `.reveal`), and its
+  // hover lift is the `.lift` rule, so the only client code is the spotlight.
+  const readingMinutes = getProjectReadingMinutes(project.description);
+  const topTags = getProjectTopTags(project.tags);
+  const linkProps = getProjectCardLinkProps(project.link);
   const isLinked = linkProps.href !== undefined;
 
   return (
     <SpotlightCard
-      as={isLinked ? m.a : m.article}
+      as={isLinked ? 'a' : 'article'}
       {...linkProps}
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ delay: index * 0.06, duration: 0.4, ease: "easeOut" }}
-      whileHover={enableHoverMotion ? { y: -3, transition: { duration: 0.2, ease: "easeOut" } } : undefined}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.99, y: 1 }}
-      className="group block h-full p-7 relative overflow-hidden"
+      className="lift group block h-full p-7 relative overflow-hidden"
       data-testid={`project-card-${index}`}
       data-period={project.period}
     >

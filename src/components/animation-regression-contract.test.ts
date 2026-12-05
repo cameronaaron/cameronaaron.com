@@ -394,6 +394,117 @@ describe('animation regression contract', () => {
     }
   });
 
+  describe('scroll entrances are CSS, and cannot strand content hidden (2026-12)', () => {
+    // framer-motion's whileInView was replaced by a CSS view timeline
+    // (`.reveal` and friends in globals.css). Two ways that can go wrong
+    // silently: a component names a class the stylesheet no longer defines
+    // (the entrance just stops happening), or a rule that starts content at
+    // opacity 0 escapes the guard that also brings it back. Outside that
+    // guard (no view-timeline support, print, reduced motion) a hidden
+    // starting state has nothing to end it, and the content is gone.
+    const MOTION_CLASSES = [
+      'reveal',
+      'reveal-cascade',
+      'lift',
+      'swap-in',
+      'skill-bar-fill',
+      'experience-timeline-track',
+      'experience-timeline-fill',
+    ];
+    const SCROLL_DRIVEN = ['reveal', 'skill-bar-fill', 'experience-timeline-fill'];
+    const GUARD_OPEN = '@media screen and (prefers-reduced-motion: no-preference) {';
+    const SUPPORTS_OPEN = '@supports ((animation-timeline: view()) and (animation-range: entry)) {';
+
+    // The text inside the brace block that opens at `start`.
+    const blockFrom = (css: string, start: number): string => {
+      let i = css.indexOf('{', start) + 1;
+      const from = i;
+      let depth = 1;
+      while (i < css.length && depth > 0) {
+        if (css[i] === '{') depth += 1;
+        else if (css[i] === '}') depth -= 1;
+        i += 1;
+      }
+      return css.slice(from, i - 1);
+    };
+
+    // Every scroll-driven rule must sit in a guard that is itself inside the
+    // motion-preference guard. Counts each rule inside guards and everywhere;
+    // any rule with an unguarded copy (or none at all) is returned.
+    const unguardedScrollRules = (css: string): string[] => {
+      const ruleOf = (cls: string) => new RegExp(`\\.${cls}\\s*\\{`, 'g');
+      const guarded = new Map<string, number>();
+      let at = css.indexOf(GUARD_OPEN);
+      while (at !== -1) {
+        const media = blockFrom(css, at);
+        let inner = media.indexOf(SUPPORTS_OPEN);
+        while (inner !== -1) {
+          const supported = blockFrom(media, inner);
+          for (const cls of SCROLL_DRIVEN) {
+            guarded.set(cls, (guarded.get(cls) ?? 0) + (supported.match(ruleOf(cls))?.length ?? 0));
+          }
+          inner = media.indexOf(SUPPORTS_OPEN, inner + 1);
+        }
+        at = css.indexOf(GUARD_OPEN, at + 1);
+      }
+      return SCROLL_DRIVEN.filter((cls) => {
+        const total = css.match(ruleOf(cls))?.length ?? 0;
+        return total === 0 || total !== (guarded.get(cls) ?? 0);
+      });
+    };
+
+    it('every motion class a component uses is defined in globals.css', () => {
+      const globals = read('src/app/globals.css');
+      const files: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (/\.tsx$/.test(entry.name) && !/\.test\./.test(entry.name)) files.push(full);
+        }
+      };
+      walk(resolve(process.cwd(), 'src'));
+
+      const used = new Set<string>();
+      for (const file of files) {
+        const src = stripComments(readFileSync(file, 'utf8'));
+        for (const cls of MOTION_CLASSES) {
+          if (new RegExp(`(?<![\\w-])${cls}(?![\\w-])`).test(src)) used.add(cls);
+        }
+      }
+      // Guard the guard: the sweep must find the classes the sections use.
+      expect([...used].sort()).toEqual(expect.arrayContaining(['lift', 'reveal', 'swap-in']));
+
+      const undefinedClasses = [...used].filter((cls) => !new RegExp(`\\.${cls}[\\s:{,>]`).test(globals));
+      expect(undefinedClasses, 'motion class used in a component but missing from globals.css').toEqual([]);
+    });
+
+    it('every scroll-driven rule is inside both the motion and the support guard', () => {
+      expect(unguardedScrollRules(read('src/app/globals.css'))).toEqual([]);
+    });
+
+    it('the guard check fails on a rule outside its guard, or a guard that changed', () => {
+      const globals = read('src/app/globals.css');
+      const escaped = `${globals}\n.reveal { animation: reveal-rise linear backwards; }\n`;
+      expect(unguardedScrollRules(escaped)).toEqual(['reveal']);
+      const weakened = globals.replace(SUPPORTS_OPEN, '@supports (display: grid) {');
+      expect(unguardedScrollRules(weakened)).toEqual(SCROLL_DRIVEN);
+      const deleted = globals.replace(/\.skill-bar-fill\s*\{/g, '.something-else {');
+      expect(unguardedScrollRules(deleted)).toEqual(['skill-bar-fill']);
+    });
+
+    it('the entrance keyframes start from a state the element itself ends in', () => {
+      // `backwards` fill with no `to` keyframe: the element animates to its
+      // own computed style, so the end state is always the real layout.
+      const globals = read('src/app/globals.css');
+      for (const name of ['reveal-rise', 'bar-fill', 'timeline-fill', 'swap-in']) {
+        const at = globals.indexOf(`@keyframes ${name}`);
+        expect(at, `@keyframes ${name} missing`).toBeGreaterThan(-1);
+        expect(blockFrom(globals, at), `@keyframes ${name} must not pin an end state`).not.toMatch(/\bto\s*\{/);
+      }
+    });
+  });
+
   it('every CSS @keyframes animates only compositor-friendly properties (2026-07)', () => {
     // A CSS animation that touches transform/opacity/filter runs on the
     // compositor thread — zero main-thread cost per frame, which is the entire

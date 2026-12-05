@@ -231,6 +231,61 @@ for (const htmlFile of htmlFiles) {
   }
 }
 
+// A scroll-driven animation measures the nearest scroll container, and
+// `overflow: hidden`, `auto` and `scroll` all make one. Put a `.reveal` (or a
+// skill-bar fill) inside one and its timeline is that box, not the page: every
+// skill bar stopped at 11% for exactly this reason (2026-12-05), and nothing
+// but a browser shows it. `overflow: clip` clips without the side effect.
+// The classes that make a scroll container are read from the built CSS, so a
+// Tailwind utility and a hand-written rule are caught alike.
+const SCROLL_DRIVEN_CLASSES = ['reveal', 'skill-bar-fill', 'experience-timeline-fill'];
+const scrollContainerClasses = new Set();
+for (const cssFile of cssFiles) {
+  const css = readFileSync(cssFile, 'utf8');
+  // Split, not a regex over the whole file: a selector pattern that has to
+  // backtrack is quadratic on a large stylesheet.
+  for (const rule of css.split('}')) {
+    const parts = rule.split('{');
+    if (parts.length < 2) continue;
+    const body = parts[parts.length - 1];
+    const selectors = parts[parts.length - 2];
+    if (!/(?:^|;)\s*overflow(?:-[xy])?\s*:\s*(?:hidden|auto|scroll)\b/.test(body)) continue;
+    for (const selector of selectors.split(',')) {
+      const single = /^\s*\.((?:\\.|[\w-])+)\s*$/.exec(selector);
+      if (single) scrollContainerClasses.add(single[1].replace(/\\(.)/g, '$1'));
+    }
+  }
+}
+const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+for (const htmlFile of htmlFiles) {
+  const html = readFileSync(htmlFile, 'utf8').replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
+  const stack = [];
+  const trapped = new Set();
+  for (const [, closing, name, attributes] of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    const tag = name.toLowerCase();
+    if (closing) {
+      const at = stack.findLastIndex((entry) => entry.tag === tag);
+      if (at !== -1) stack.length = at;
+      continue;
+    }
+    const classes = (/\bclass="([^"]*)"/.exec(attributes)?.[1] ?? '').split(/\s+/).filter(Boolean);
+    const animated = classes.find((cls) => SCROLL_DRIVEN_CLASSES.includes(cls));
+    if (animated) {
+      const clipper = stack.findLast((entry) => entry.scrolls);
+      if (clipper) trapped.add(`.${animated} inside <${clipper.tag} class="…${clipper.scrolls}…">`);
+    }
+    if (VOID_ELEMENTS.has(tag) || attributes.trimEnd().endsWith('/')) continue;
+    stack.push({ tag, scrolls: classes.find((cls) => scrollContainerClasses.has(cls)) });
+  }
+  for (const description of trapped) {
+    errors.push(
+      `Scroll animation in a scroll container: out/${relative(outDir, htmlFile)} has ${description} — its ` +
+        'view timeline measures that box instead of the page, so it never finishes. Clip the ancestor with ' +
+        '`overflow: clip` (Tailwind `overflow-clip`), or move the animated element outside it.',
+    );
+  }
+}
+
 // §9.1 shipped-artifact checks: these assert what the build EMITTED, not what
 // the source intended. Each exists because intent and emission disagreed once:
 // next/image's `priority` prop emits no fetchpriority under `unoptimized`

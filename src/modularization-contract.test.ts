@@ -73,27 +73,21 @@ describe('modularization contract', () => {
     expect(source).not.toContain("const sectionId = item.href.replace('#', '');");
   });
 
-  it('keeps Skills sorting, motion config, and static data extracted', () => {
+  it('keeps Skills sorting and static data extracted', () => {
     const source = read('src/components/Skills.tsx');
 
     expect(source).toContain("from '@/components/skills/skills-logic'");
     // Sort logic
     expect(source).not.toContain("return [...skills.technical].sort((a, b) => b.level - a.level);");
     expect(source).not.toContain("return [...skills.technical].sort((a, b) => a.name.localeCompare(b.name));");
-    // Motion config must come from logic, not be derived inline
-    expect(source).not.toContain("performanceTier === 'lite' || performanceTier === 'reduced'");
-    expect(source).toContain('getSkillsMotionConfig(performanceTier)');
+    expect(source).toContain('sortTechnicalSkills(skills.technical, technicalView)');
     // Phase chips must come from the exported constant, not be inlined
     expect(source).toContain('SKILLS_JOURNEY_PHASES');
     expect(source).not.toContain("['Assess', 'Apply', 'Validate']");
-    // Skill bar entry transition must use the extracted helper
-    expect(source).toContain('getSkillBarEntryTransition(isLiteMotion, index)');
-    // Column variants must use the extracted helper (no inline ±36 magic numbers)
-    expect(source).toContain("getSkillColumnVariants(isLiteMotion, 'left', entryYOffset)");
-    expect(source).toContain("getSkillColumnVariants(isLiteMotion, 'right', entryYOffset)");
-    // Domain card hover transition must not mix tween type with spring props
-    expect(source).toContain('getDomainCardHoverTransition(isLiteMotion)');
-    expect(source).not.toContain("type: isLiteMotion ? 'tween' : 'spring'");
+    // Motion is CSS since 2026-12 (`.reveal`, `.skill-bar-fill`): no tier
+    // arithmetic or per-index delays left to extract, and none may creep back.
+    expect(source).not.toContain("performanceTier === 'lite' || performanceTier === 'reduced'");
+    expect(source).not.toMatch(/delay:\s*index\s*\*/);
   });
 
   it('keeps Hero motion config and static badge/chip catalogs extracted', () => {
@@ -108,13 +102,13 @@ describe('modularization contract', () => {
     const source = read('src/components/Experience.tsx');
 
     expect(source).toContain("from '@/components/experience/experience-logic'");
-    expect(source).not.toContain('const isLiteMotion = performanceTier === \'lite\' || performanceTier === \'reduced\';');
+    expect(source).not.toContain("performanceTier === 'lite' || performanceTier === 'reduced'");
+    expect(source).toContain('isLiteMotionTier(performanceTier)');
     expect(source).not.toContain("['Clinical operations', 'Research translation', 'Security and systems']");
     expect(source).not.toContain('const sortedExperiences = [...experiences]');
-    // Timeline dot animation and transition must use extracted helpers
-    expect(source).toContain('getTimelineDotAnimation(isLiteMotion, activeExperienceIndex === index)');
-    expect(source).toContain('getTimelineDotTransition(isLiteMotion)');
-    expect(source).not.toContain("boxShadow: isLiteMotion ? '0 0 10px");
+    // The timeline marker's two looks come from the extracted helper.
+    expect(source).toContain('getTimelineDotClass(activeExperienceIndex === index)');
+    expect(source).not.toContain('ring-primary/15');
   });
 
   it('keeps Projects data grouping and signal derivation extracted', () => {

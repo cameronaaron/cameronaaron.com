@@ -573,6 +573,18 @@ were deleted on purpose. Do not bring them back unasked.
 - **Sections are a rule, a title, and content** (`SectionHeader`, a Server
   Component, `.section-header` in `globals.css`). No numbered eyebrows, no
   gradient text, no glow blobs behind sections, no glass.
+- **Motion is CSS.** Scroll entrances are `.reveal` (a view-timeline rise and
+  fade, `globals.css`), hover lifts and presses are `.lift`, content swapped in
+  place is `.swap-in`. No hook, no observer, no hydration. The scroll-driven
+  rules live inside one `prefers-reduced-motion: no-preference` +
+  `@supports (animation-timeline: view())` guard, so a browser without view
+  timelines, a printer, or a visitor who asked for less motion gets the
+  content as-is; `animation-regression-contract` fails any such rule outside
+  that guard. **Never put a scroll-driven element inside `overflow: hidden`,
+  `auto` or `scroll`**: that ancestor becomes its scroll container and the
+  animation measures it instead of the page (every skill bar once stopped at
+  11%). Clip with `overflow-clip`; `performance-budgets.mjs` sweeps every
+  built page for the case.
 - **Nothing floats over the page unless it is on a list.** A
   `position: fixed` control covers whatever scrolls under it. Two pills
   ("Shortcuts", "Search") sat fixed in the bottom-left corner on top of the

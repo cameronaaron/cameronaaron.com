@@ -12,16 +12,12 @@ export const EXPERIENCE_FLOW_PHASES = [
   'Security and systems',
 ] as const;
 
-export function getExperienceMotionConfig(performanceTier: PerformanceTier) {
-  const isLiteMotion = performanceTier === 'lite' || performanceTier === 'reduced';
-
-  return {
-    isLiteMotion,
-    isCinematic: performanceTier === 'full',
-    entryYOffset: isLiteMotion ? 10 : 22,
-    timelineTravel: isLiteMotion ? 16 : 32,
-    timelineStagger: isLiteMotion ? 0.04 : 0.1,
-  };
+/**
+ * The tiers that asked for less: low hardware, save-data, reduced motion. An
+ * in-page jump on one of these goes straight there instead of gliding.
+ */
+export function isLiteMotionTier(performanceTier: PerformanceTier): boolean {
+  return performanceTier === 'lite' || performanceTier === 'reduced';
 }
 
 export function sortExperiencesForTimeline(items: Experience[]): ExperienceTimelineItem[] {
@@ -45,53 +41,13 @@ export function getExperienceItemId(index: number): string {
   return `experience-item-${index}`;
 }
 
-export function getTimelineDotAnimation(isLiteMotion: boolean, isActive: boolean) {
-  if (isActive) {
-    return {
-      scale: 1.35,
-      backgroundColor: 'rgb(33 71 217)',
-      boxShadow: isLiteMotion ? '0 0 0 3px rgba(33, 71, 217, 0.16)' : '0 0 0 5px rgba(33, 71, 217, 0.16)',
-    };
-  }
-  return {
-    scale: 1,
-    backgroundColor: 'rgb(170 176 190)',
-    boxShadow: '0 0 0 0px rgba(33, 71, 217, 0)',
-  };
-}
-
 /**
- * A spring computes color/shadow samples through an interpolation path that
- * can serialize to oklab() mid-transition — some browsers reject setting
- * that via inline style ("not an animatable color",
- * motion.dev/troubleshooting/color-not-animatable). Scale keeps a spring for
- * the springy feel; backgroundColor/boxShadow always use a plain tween,
- * which only ever interpolates within the source rgba() space.
+ * The timeline marker beside an entry: the primary ink with a soft ring while
+ * its card is the active one, a quiet grey otherwise. Classes, so the change
+ * is a CSS transition.
  */
-const TIMELINE_DOT_COLOR_TRANSITION = { type: 'tween' as const, duration: 0.2, ease: 'easeOut' as const };
-
-export function getTimelineDotTransition(isLiteMotion: boolean) {
-  return {
-    scale: isLiteMotion
-      ? TIMELINE_DOT_COLOR_TRANSITION
-      : { type: 'spring' as const, stiffness: 280, damping: 22 },
-    backgroundColor: TIMELINE_DOT_COLOR_TRANSITION,
-    boxShadow: TIMELINE_DOT_COLOR_TRANSITION,
-  };
-}
-
-export function getExperiencePhaseStaggerDelay(index: number, isLiteMotion: boolean): number {
-  return index * (isLiteMotion ? 0.04 : 0.1);
-}
-
-export function getExperienceNavStaggerDelay(index: number, isLiteMotion: boolean): number {
-  return index * (isLiteMotion ? 0.02 : 0.05);
-}
-
-export function getExperienceItemX(
-  index: number,
-  isLiteMotion: boolean,
-  timelineTravel: number
-): number {
-  return isLiteMotion ? 0 : index % 2 === 0 ? -timelineTravel : timelineTravel;
+export function getTimelineDotClass(isActive: boolean): string {
+  return isActive
+    ? 'scale-[1.35] bg-primary ring-[5px] ring-primary/15'
+    : 'bg-foreground/30';
 }

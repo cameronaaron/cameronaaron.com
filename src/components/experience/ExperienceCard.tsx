@@ -1,11 +1,9 @@
 'use client';
 
-import { m } from 'framer-motion';
 import Image from 'next/image';
 import { memo, useMemo, useState } from 'react';
 import type { Experience } from '@/data/experience';
 import SpotlightCard from '@/components/ui/SpotlightCard';
-import { useInteractionMode } from '@/hooks/useInteractionMode';
 import { buildCompanyMonogram } from '@/components/experience/card-logic';
 
 interface ExperienceCardProps {
@@ -22,16 +20,12 @@ function ExperienceCard({
   onActivate,
 }: ExperienceCardProps) {
   const [logoError, setLogoError] = useState(false);
-  const { enableHoverMotion, prefersReducedMotion } = useInteractionMode();
   const companyMonogram = useMemo(() => buildCompanyMonogram(experience.company), [experience.company]);
 
   return (
     <SpotlightCard
-      as={m.div}
-      whileHover={enableHoverMotion ? { y: -2, transition: { duration: 0.2 } } : undefined}
       onMouseEnter={() => onActivate?.(index)}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.995, y: 1 }}
-      className={`experience-story relative h-full overflow-hidden p-6 md:p-8 group ${
+      className={`lift experience-story relative h-full overflow-hidden p-6 md:p-8 group ${
         isActive ? 'ring-1 ring-primary/50' : ''
       }`}
       data-testid={`experience-card-${index}`}

@@ -1,13 +1,5 @@
-export const BUTTON_SPRING_CONFIG = {
-  stiffness: 220,
-  damping: 18,
-  mass: 0.7,
-} as const;
-
-export const BUTTON_MAGNETIC_STRENGTH = 0.3;
-
 export const BUTTON_BASE_STYLES =
-  'font-semibold rounded-full transition-colors duration-200 inline-block text-center relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+  'lift font-semibold rounded-full inline-block text-center relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export const BUTTON_SIZE_STYLES = {
   sm: 'px-4 py-2 text-sm',

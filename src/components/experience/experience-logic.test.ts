@@ -3,12 +3,8 @@ import { experiences } from '@/data/experience';
 import {
   EXPERIENCE_FLOW_PHASES,
   getExperienceItemId,
-  getExperienceItemX,
-  getExperienceMotionConfig,
-  getExperienceNavStaggerDelay,
-  getExperiencePhaseStaggerDelay,
-  getTimelineDotAnimation,
-  getTimelineDotTransition,
+  getTimelineDotClass,
+  isLiteMotionTier,
   sortExperiencesForTimeline,
 } from '@/components/experience/experience-logic';
 
@@ -67,118 +63,33 @@ describe('experience logic', () => {
     expect(sorted[0]?.latestPeriod).toBe('Jan 2024');
   });
 
-  it('returns motion config tuned for performance tiers', () => {
-    const liteConfig = getExperienceMotionConfig('lite');
-    const fullConfig = getExperienceMotionConfig('full');
-
-    expect(liteConfig.isLiteMotion).toBe(true);
-    expect(liteConfig.timelineStagger).toBe(0.04);
-    expect(fullConfig.isCinematic).toBe(true);
-    expect(fullConfig.timelineTravel).toBe(32);
-  });
-
-  it('treats "reduced" as lite motion too, not just "lite"', () => {
-    expect(getExperienceMotionConfig('reduced').isLiteMotion).toBe(true);
-  });
-
-  it('is cinematic only on the full tier, not on lite/balanced/reduced', () => {
-    expect(getExperienceMotionConfig('lite').isCinematic).toBe(false);
-    expect(getExperienceMotionConfig('balanced').isCinematic).toBe(false);
-    expect(getExperienceMotionConfig('reduced').isCinematic).toBe(false);
+  it('treats lite and reduced as the tiers that asked for less motion', () => {
+    expect(isLiteMotionTier('lite')).toBe(true);
+    expect(isLiteMotionTier('reduced')).toBe(true);
+    expect(isLiteMotionTier('balanced')).toBe(false);
+    expect(isLiteMotionTier('full')).toBe(false);
   });
 
   it('builds deterministic DOM ids for experience items', () => {
     expect(getExperienceItemId(3)).toBe('experience-item-3');
   });
 
-  describe('getTimelineDotAnimation', () => {
-    it('returns the accent-blue active state when isActive is true', () => {
-      const active = getTimelineDotAnimation(false, true);
-      expect(active.scale).toBe(1.35);
-      expect(active.backgroundColor).toBe('rgb(33 71 217)');
+  describe('getTimelineDotClass', () => {
+    it('marks the active entry in the primary ink, enlarged, with a ring', () => {
+      const active = getTimelineDotClass(true).split(' ');
+      expect(active).toEqual(expect.arrayContaining(['bg-primary', 'scale-[1.35]', 'ring-primary/15']));
     });
 
-    it('returns a quiet grey inactive state with no ring when isActive is false', () => {
-      const inactive = getTimelineDotAnimation(false, false);
-      expect(inactive.scale).toBe(1);
-      expect(inactive.backgroundColor).toBe('rgb(170 176 190)');
-      expect(inactive.boxShadow).toBe('0 0 0 0px rgba(33, 71, 217, 0)');
+    it('leaves inactive entries a quiet grey, at rest size, with no ring', () => {
+      const inactive = getTimelineDotClass(false);
+      expect(inactive).toBe('bg-foreground/30');
+      expect(inactive).not.toMatch(/scale|ring|primary/);
     });
 
-    it('draws a thinner ring on lite motion', () => {
-      const lite = getTimelineDotAnimation(true, true);
-      const full = getTimelineDotAnimation(false, true);
-      expect(lite.boxShadow).toBe('0 0 0 3px rgba(33, 71, 217, 0.16)');
-      expect(full.boxShadow).toBe('0 0 0 5px rgba(33, 71, 217, 0.16)');
-    });
-  });
-
-  describe('getTimelineDotTransition', () => {
-    it('never springs backgroundColor or boxShadow, on either motion tier', () => {
-      // Springing a color/shadow can serialize to oklab() mid-transition, which some
-      // browsers reject for inline-style animation — see the function's own doc comment.
-      for (const isLiteMotion of [true, false]) {
-        const t = getTimelineDotTransition(isLiteMotion);
-        expect(t.backgroundColor).toEqual({ type: 'tween', duration: 0.2, ease: 'easeOut' });
-        expect(t.boxShadow).toEqual({ type: 'tween', duration: 0.2, ease: 'easeOut' });
+    it('uses only palette tokens, never a raw colour', () => {
+      for (const isActive of [true, false]) {
+        expect(getTimelineDotClass(isActive)).not.toMatch(/rgb|#[0-9a-f]{3}/i);
       }
-    });
-
-    it('tweens scale on lite motion', () => {
-      const t = getTimelineDotTransition(true);
-      expect(t.scale).toEqual({ type: 'tween', duration: 0.2, ease: 'easeOut' });
-    });
-
-    it('springs scale on full motion', () => {
-      const t = getTimelineDotTransition(false);
-      expect(t.scale).toEqual({ type: 'spring', stiffness: 280, damping: 22 });
-    });
-  });
-
-  describe('getExperiencePhaseStaggerDelay', () => {
-    it('returns 0 for the first chip', () => {
-      expect(getExperiencePhaseStaggerDelay(0, false)).toBe(0);
-      expect(getExperiencePhaseStaggerDelay(0, true)).toBe(0);
-    });
-
-    it('scales by 0.1 in full motion', () => {
-      expect(getExperiencePhaseStaggerDelay(2, false)).toBeCloseTo(0.2);
-    });
-
-    it('scales by 0.04 in lite motion', () => {
-      expect(getExperiencePhaseStaggerDelay(2, true)).toBeCloseTo(0.08);
-    });
-  });
-
-  describe('getExperienceNavStaggerDelay', () => {
-    it('returns 0 for the first nav button', () => {
-      expect(getExperienceNavStaggerDelay(0, false)).toBe(0);
-      expect(getExperienceNavStaggerDelay(0, true)).toBe(0);
-    });
-
-    it('scales by 0.05 in full motion', () => {
-      expect(getExperienceNavStaggerDelay(3, false)).toBeCloseTo(0.15);
-    });
-
-    it('scales by 0.02 in lite motion', () => {
-      expect(getExperienceNavStaggerDelay(3, true)).toBeCloseTo(0.06);
-    });
-  });
-
-  describe('getExperienceItemX', () => {
-    it('returns 0 for all items in lite motion', () => {
-      expect(getExperienceItemX(0, true, 32)).toBe(0);
-      expect(getExperienceItemX(1, true, 32)).toBe(0);
-    });
-
-    it('returns negative travel for even-index items in full motion', () => {
-      expect(getExperienceItemX(0, false, 32)).toBe(-32);
-      expect(getExperienceItemX(2, false, 32)).toBe(-32);
-    });
-
-    it('returns positive travel for odd-index items in full motion', () => {
-      expect(getExperienceItemX(1, false, 32)).toBe(32);
-      expect(getExperienceItemX(3, false, 32)).toBe(32);
     });
   });
 });

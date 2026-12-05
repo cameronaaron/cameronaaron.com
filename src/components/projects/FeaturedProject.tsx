@@ -1,6 +1,3 @@
-'use client';
-
-import { m } from 'framer-motion';
 import type { Project } from '@/data/projects';
 import FeaturedIcon from '@/components/projects/FeaturedIcon';
 import ProjectPattern from '@/components/projects/ProjectPattern';
@@ -18,13 +15,7 @@ interface FeaturedProjectProps {
 
 export default function FeaturedProject({ project, index = 0 }: FeaturedProjectProps) {
   return (
-    <m.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ delay: index * 0.1, duration: 0.5 }}
-      className="max-w-6xl mx-auto mb-24"
-    >
+    <div className="max-w-6xl mx-auto mb-24">
         <div className="group relative grid grid-cols-1 md:grid-cols-2 bg-surface border border-foreground/10 rounded-3xl overflow-hidden">
           {/* Content Side */}
           <div className="p-8 md:p-12 flex flex-col justify-center relative z-10">
@@ -81,6 +72,6 @@ export default function FeaturedProject({ project, index = 0 }: FeaturedProjectP
           </div>
 
         </div>
-    </m.div>
+    </div>
   );
 }
