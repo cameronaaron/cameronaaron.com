@@ -43,6 +43,7 @@
     "test:freshness": "vitest run src/dependency-freshness-contract.test.ts src/github-actions-freshness-contract.test.ts",
     "security:leaks:staged": "node scripts/checks/gitleaks-scan.mjs --staged",
     "security:leaks:history": "node scripts/checks/gitleaks-scan.mjs --full",
+    "check:credentials": "node scripts/checks/check-credential-links.mjs",
     "check:links": "node scripts/checks/check-external-links.mjs",
     "check:links:stale": "node scripts/checks/check-external-links.mjs --stale-only",
     "check:poster": "node scripts/checks/verify-poster-artifacts.mjs",

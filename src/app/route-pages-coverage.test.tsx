@@ -41,7 +41,12 @@ describe('route pages coverage hardening', () => {
     expect(screen.getByRole('link', { name: 'Back to main portfolio' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'View online features' })).toBeTruthy();
     expect(screen.getAllByText(/Credential ID:/).length).toBeGreaterThan(1);
-    expect(screen.getAllByRole('link', { name: 'Verify credential' }).length).toBeGreaterThan(1);
+    // Each link says what it opens: a record, a public search, or only the issuer's site.
+    expect(screen.getAllByRole('link', { name: /^Verify credential: / }).length).toBeGreaterThan(1);
+    expect(screen.getAllByRole('link', { name: /^Look up credential: Connecticut College/ })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /^Issuer website: / })).toHaveLength(4);
+    // No made-up identifiers: those four carry no ID at all.
+    expect(container.textContent).not.toMatch(/KULTURECITY-|Suite-of-Tools-Level/);
 
     const schema = container.querySelector('script[type="application/ld+json"]');
     expect(schema?.textContent).toContain('"EducationalOccupationalCredential"');

@@ -205,6 +205,7 @@ src/naming-and-organization-contract.test.ts # filename casing per directory, no
 src/lifecycle-hygiene-contract.test.ts       # timers/listeners/observers all cleaned up
 src/test-quality-contract.test.tsx           # no always-true assertions; no wildcard text queries; test environment pinned
 src/external-links-contract.test.ts          # every external URL in src/data is ledger-verified live, not dead
+src/credential-links-contract.test.ts        # every 'record' credential link was seen showing its own credential ID
 src/repo-visibility-contract.test.ts         # GitHub repo links follow the visibility ledger; ledger re-checked live against GitHub
 src/poster-artifact-contract.test.ts         # served poster PDFs byte-pinned; their QR resolves to their own page
 src/video-duration-contract.test.ts          # declared video runtimes match what YouTube actually reports
@@ -641,6 +642,19 @@ Site content lives in `src/data/`:
 
 Every external URL referenced from `src/data` is tracked in a generated ledger — `scripts/checks/external-links-ledger.json` (do not hand-edit; refresh with `pnpm run check:links` after adding or changing any external URL). `src/external-links-contract.test.ts` fails the commit if the ledger shows a dead link, is missing an entry, has an orphaned entry, or has drifted stale (45+ days unverified).
 An HTTP 200 is not proof of life: LinkedIn serves a re-slugged article's old URL as 200 + "We can't find the page", and three essays sat dead behind a `live` ledger entry until 2026-10. The checker reads the body for hosts listed in `scripts/checks/soft-not-found.mjs`; add a host there only after seeing its real not-found page (a generic phrase list misfired on Parchment's JS bundle).
+
+Live is not right. The ACLS and PALS links each opened the other's American
+Heart Association eCard until 2026-12-05: both answered 200, so the ledger above
+called them live. Every credential link now states what it opens
+(`verification` in `certifications.ts`): `record` (this credential's own
+record), `lookup` (the issuer's public search) or `issuer` (the issuer's site,
+when no public record exists: PHRP, KultureCity, Elmbridge). The link text says
+which. A `record` link must be seen showing its credential ID:
+`pnpm run check:credentials` opens each one in system Chrome (PDFs through
+`pdftotext`) and writes `scripts/checks/credential-links-ledger.json`, and
+`credential-links-contract` fails the commit when a record link was edited
+since it was checked, showed no ID, or shares a link with a different
+credential. Never invent an ID to fill the field; leave `credentialId` out.
 
 ## Quick reference patterns
 

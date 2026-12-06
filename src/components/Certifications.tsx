@@ -3,7 +3,7 @@ import HeartbeatMonitor from '@/components/certifications/HeartbeatMonitor';
 import { certifications, inProgressCertifications } from '@/data/certifications';
 import {
   buildCertificationCollections,
-  buildVerificationHref,
+  verificationAriaLabel,
   evaluateCertificationStatus,
   STATUS_ICON_PATH,
   STATUS_ICON_STYLES,
@@ -108,15 +108,19 @@ export default function Certifications() {
                 <p className="font-data text-foreground">{cert.status}</p>
                 <StatusFeedback info={evaluateCertificationStatus(cert.status, now)} />
               </div>
-              <a
-                href={buildVerificationHref(cert)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="col-span-2 font-data break-all text-primary text-sm underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-colors"
-                aria-label={`Verify ${cert.name} credential ${cert.credentialId}`}
-              >
-                {cert.credentialId}
-              </a>
+              {cert.verification === 'issuer' ? (
+                <p className="col-span-2 font-data break-all text-foreground text-sm">{cert.credentialId}</p>
+              ) : (
+                <a
+                  href={cert.verificationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="col-span-2 font-data break-all text-primary text-sm underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-colors"
+                  aria-label={verificationAriaLabel(cert.name, cert.verification, cert.credentialId)}
+                >
+                  {cert.credentialId}
+                </a>
+              )}
             </div>
           ))}
         </div>
@@ -137,15 +141,19 @@ export default function Certifications() {
               <StatusFeedback info={evaluateCertificationStatus(cert.status, now)} />
               <p className="text-muted-foreground text-xs">
                 Credential:{' '}
-                <a
-                  href={buildVerificationHref(cert)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary underline decoration-primary/40 underline-offset-4 hover:text-primary transition-colors"
-                  aria-label={`Verify ${cert.name} credential ${cert.credentialId}`}
-                >
-                  {cert.credentialId}
-                </a>
+                {cert.verification === 'issuer' ? (
+                  <span className="font-data text-foreground">{cert.credentialId}</span>
+                ) : (
+                  <a
+                    href={cert.verificationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline decoration-primary/40 underline-offset-4 hover:text-primary transition-colors"
+                    aria-label={verificationAriaLabel(cert.name, cert.verification, cert.credentialId)}
+                  >
+                    {cert.credentialId}
+                  </a>
+                )}
               </p>
             </article>
           ))}

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { certifications, inProgressCertifications } from '@/data/certifications';
 import {
   buildCertificationCollections,
-  buildVerificationHref,
+  VERIFICATION_LINK_TEXT,
+  verificationAriaLabel,
   evaluateCertificationStatus,
   EXPIRY_WARNING_WINDOW_MONTHS,
   STATUS_ICON_PATH,
@@ -11,28 +12,22 @@ import {
 } from '@/components/certifications/certifications-logic';
 
 describe('certifications logic', () => {
-  it('builds verification urls and appends query parameter when configured', () => {
-    const nihCertification = certifications.find((cert) => cert.verificationQueryParam === 'certificateId');
-    expect(nihCertification).toBeTruthy();
-
-    if (!nihCertification) {
-      return;
+  it('names each link by what it opens, starting with its visible words (WCAG 2.5.3)', () => {
+    for (const kind of ['record', 'lookup', 'issuer'] as const) {
+      const label = verificationAriaLabel('BLS', kind, '265415002799');
+      expect(label.startsWith(`${VERIFICATION_LINK_TEXT[kind]}: BLS`)).toBe(true);
+      expect(label).toContain('265415002799');
     }
-
-    const href = buildVerificationHref(nihCertification);
-    const parsed = new URL(href);
-
-    expect(parsed.searchParams.get('certificateId')).toBe(nihCertification.credentialId);
+    expect(verificationAriaLabel('BLS', 'record', '1')).toBe('Verify credential: BLS, 1');
+    expect(verificationAriaLabel('NRP', 'lookup', 'x')).toBe("Look up credential: NRP, x, in the issuer's public search");
+    expect(verificationAriaLabel('KultureCity', 'issuer')).toBe('Issuer website: KultureCity (no public record to open)');
   });
 
-  it('never appends a query parameter for certifications with none configured', () => {
-    const plainCertification = certifications.find((cert) => !cert.verificationQueryParam);
-    expect(plainCertification).toBeTruthy();
-
-    if (!plainCertification) return;
-
-    const href = buildVerificationHref(plainCertification);
-    expect(href).toBe(plainCertification.verificationUrl);
+  it('only a record link promises verification; a login page is not a record', () => {
+    for (const cert of certifications) {
+      expect(new URL(cert.verificationUrl).pathname, cert.name).not.toMatch(/login|sign-?in/i);
+    }
+    expect(certifications.find((cert) => cert.credentialId === '2504076')?.verification).toBe('issuer');
   });
 
   it('sorts certifications and in-progress certifications for display', () => {

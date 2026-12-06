@@ -43,7 +43,7 @@ export const skills = {
     "Community Health Worker Certificate - Earned Dec 2025",
     "Protecting Human Research Participants (NIH) - Active",
     "EKG Technician Training (Los Angeles Mission College) - Completed Jun 2026",
-    "Private Security Agent (California BSIS) - Active through Aug 2027",
+    "Security Guard Registration (California BSIS) - Active through Aug 2027",
     "In Progress: Certified EKG Technician (CET) exam, Certified Phlebotomist",
   ],
 };

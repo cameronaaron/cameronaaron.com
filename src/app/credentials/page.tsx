@@ -3,6 +3,7 @@ import {
   additionalCredentials,
 } from '@/data/additionalCredentials';
 import { sortByDateDesc } from '@/data/dateOrdering';
+import { VERIFICATION_LINK_TEXT, verificationAriaLabel } from '@/components/certifications/certifications-logic';
 import { getPageUrl } from '@/data/site';
 import { buildCredentialsMetadata } from './metadata';
 import { SUBPAGE_FONT_PRELOADS, preloadFontFiles } from '../font-preloads';
@@ -42,7 +43,7 @@ export default function CredentialsPage() {
               '@type': 'Organization',
               name: credential.issuer,
             },
-            identifier: credential.credentialId,
+            ...(credential.credentialId ? { identifier: credential.credentialId } : {}),
             url: credential.verificationUrl,
           },
         })),
@@ -94,9 +95,10 @@ export default function CredentialsPage() {
                   href={resource.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={verificationAriaLabel(resource.name, resource.verification, resource.credentialId)}
                   className="mt-4 inline-flex items-center rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
                 >
-                  Open verification page
+                  {VERIFICATION_LINK_TEXT[resource.verification]}
                 </a>
               </article>
             ))}
@@ -122,15 +124,18 @@ export default function CredentialsPage() {
                     {credential.issued}
                   </span>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">Credential ID: {credential.credentialId}</p>
+                {credential.credentialId ? (
+                  <p className="mt-3 text-sm text-muted-foreground">Credential ID: {credential.credentialId}</p>
+                ) : null}
                 {credential.notes ? <p className="mt-1 text-sm text-muted-foreground">{credential.notes}</p> : null}
                 <a
                   href={credential.verificationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={verificationAriaLabel(credential.name, credential.verification, credential.credentialId)}
                   className="mt-4 inline-flex items-center rounded-full border border-foreground/15 bg-surface px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/45"
                 >
-                  Verify credential
+                  {VERIFICATION_LINK_TEXT[credential.verification]}
                 </a>
               </article>
             ))}

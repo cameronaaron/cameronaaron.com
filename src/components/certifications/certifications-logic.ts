@@ -1,19 +1,28 @@
 import { getDateSortKey, sortByDateDesc } from '@/data/dateOrdering';
-import type { Certification, InProgressCertification } from '@/data/certifications';
+import type { Certification, InProgressCertification, VerificationKind } from '@/data/certifications';
 
 export interface CertificationCollections {
   sortedCertifications: Certification[];
   sortedInProgressCertifications: InProgressCertification[];
 }
 
-export function buildVerificationHref(cert: Certification): string {
-  const url = new URL(cert.verificationUrl);
+/** Visible words for a credential's link, by what the link really opens. */
+export const VERIFICATION_LINK_TEXT: Record<VerificationKind, string> = {
+  record: 'Verify credential',
+  lookup: 'Look up credential',
+  issuer: 'Issuer website',
+};
 
-  if (cert.verificationQueryParam) {
-    url.searchParams.set(cert.verificationQueryParam, cert.credentialId);
-  }
-
-  return url.toString();
+/**
+ * Accessible name for a credential's link. It starts with the visible link
+ * text and contains the ID when there is one, because a name that leaves out
+ * the words on screen fails WCAG 2.5.3 (axe: label-content-name-mismatch);
+ * and it must not promise a record the link does not open.
+ */
+export function verificationAriaLabel(name: string, kind: VerificationKind, credentialId?: string): string {
+  const id = credentialId ? `, ${credentialId}` : '';
+  const where = kind === 'lookup' ? ", in the issuer's public search" : kind === 'issuer' ? ' (no public record to open)' : '';
+  return `${VERIFICATION_LINK_TEXT[kind]}: ${name}${id}${where}`;
 }
 
 export function buildCertificationCollections(
