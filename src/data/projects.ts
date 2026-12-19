@@ -38,6 +38,34 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    title: "dog-breed: Breed Ancestry from a Dog's DNA",
+    description: "One command takes whatever a dog's DNA comes as (an Embark download, a chip file, a VCF, or raw sequencing reads, on either dog genome build) and estimates its breed mix against a reference panel of 3,008 dogs from 250 breeds, plus wolves. The estimator is exact maximum likelihood (mixSQP), chosen after ADMIXTURE stalled at 248 breeds and ADAMIXTURE read its frequency file in the opposite allele orientation. On another lab's dogs that never touched the panel, 672 of 715 purebreds came back at least 90% their own breed (breeds the panel cannot tell apart pooled). From 0.5x saliva reads of one real dog it answered in 11 minutes: bichon frise 41%, toy and miniature poodle 43%, against Darwin's Ark's own call of poodle 42%, bichon frise 34%. The work sent fixes upstream to STITCH, ADAMIXTURE and SparsePainter.",
+    tags: ["Python", "Population Genetics", "Bioinformatics", "Statistics"],
+    period: "Dec 2026",
+    ...repositoryFields('cameronaaron/dog-breed'),
+  },
+  {
+    title: "Firewatch: Wildfire Evacuation Alerts",
+    description: "Watches the places you care about for wildfire. It merges CAL FIRE incidents with NASA FIRMS satellite hotspots, measures how far each fire is and whether it is closing in, and rates every place from SAFE to EVACUATE, with fire-weather danger from the Fosberg index. It runs as a FastAPI service that trains a spread model on its own distance history and serves it only after the model passes a promotion gate, or as a Cloudflare edge app whose predictions say they are heuristics.",
+    tags: ["Python", "FastAPI", "Cloudflare Workers", "Public Safety"],
+    period: "Oct 2026 - Dec 2026",
+    ...repositoryFields('cameronaaron/firewatch'),
+  },
+  {
+    title: "admit: Nursing Applications as Code",
+    description: "A Rust command-line tool that keeps nursing-school applications in line with one declared profile: it pulls the live NursingCAS application into TOML, shows what would change, applies it, then plans again to prove nothing is left. It parses community-college, graduate and undergraduate transcripts into coursework and audits every portal's deadlines, soonest first.",
+    tags: ["Rust", "Automation", "Infrastructure as Code", "Nursing Admissions"],
+    period: "Oct 2026 - Present",
+    ...repositoryFields('cameronaaron/admit'),
+  },
+  {
+    title: "Corten-Matrix: iMessage in Any Matrix Client (contributor)",
+    description: "A Rust and Go bridge, built on rustpush and mautrix bridgev2, that connects straight to Apple's iMessage servers so messages can be sent and received from any Matrix client, with no Mac relay at runtime. Contributed 27 commits, among them the FaceTime command flow and incoming-call notices, Find My, iCloud Shared Albums and StatusKit (Focus status) commands, and the rustpush wiring behind them, merged as one large pull request.",
+    tags: ["Rust", "Go", "Matrix Protocol", "Reverse Engineering"],
+    period: "Mar 2026 - Apr 2026",
+    ...repositoryFields('lrhodin/corten-matrix'),
+  },
+  {
     title: "Homestead: Operations Core for Sun Brewed Homestead",
     description: "One Rust service (Axum, Postgres) that runs a community farm's day-to-day operations — plantings, harvests, tasks, animals, inventory, volunteer hours, the farm stand — and keeps Discord and Linear in sync through a transactional outbox. Every write commits its event in the same transaction; deliveries retry with backoff into a dead-letter queue, and Linear issues get IDs derived from what they mirror, so a retried delivery finds its issue instead of duplicating it. Permissions are capabilities, bundled per role. Discord, Linear, GitHub, Zeffy, Buffer and Documenso are each described by a TOML file in the repo, and CI keeps file and system in step both ways: it applies repo edits, writes edits made in the apps back to TOML, and stops on a conflict.",
     tags: ["Rust", "Postgres", "Event-Driven Architecture", "Nonprofit Operations"],

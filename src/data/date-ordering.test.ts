@@ -41,8 +41,10 @@ describe('date ordering utility', () => {
     const sortedEducation = sortByDateDesc(educationItems, (item) => item.period);
     const sortedHonors = sortByDateDesc(honorsAndAffiliations, (item) => item.label);
 
-    // Sep 2026 work (Homestead first in source order, stable sort) now leads.
-    expect(sortedProjects[0].title).toContain('Homestead');
+    // Ongoing work leads ("Present" reads as today): admit (Oct 2026 -
+    // Present) is first in source order among them, stable sort.
+    expect(sortedProjects[0].period).toMatch(/Present$/);
+    expect(sortedProjects[0].title).toContain('admit');
     expect(sortedCertifications[0].name).toBe('Certified Nursing Assistant (CNA)');
     expect(sortedEducation[0].credential).toContain('Nursing Prerequisite Coursework');
     expect(sortedHonors[0].label).toContain('Magna Cum Laude');

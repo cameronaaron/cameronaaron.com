@@ -23,8 +23,10 @@ describe('projects logic', () => {
     expect(playableProjects[0]?.title).toContain('Homestead');
     expect(playableProjects[1]?.title).toContain('thehellisthis.com');
     expect(playableProjects[2]?.title).toContain('The Room Remembers You');
-    // The Sep 2026 Stanford poster is now the newest project without a demo.
-    expect(otherProjects[0]?.title).toContain('Stanford Neurodiversity Summit 2026');
+    // Projects without a demo: ongoing admit (Oct 2026 - Present) leads,
+    // then the Dec 2026 dog-breed work.
+    expect(otherProjects[0]?.title).toContain('admit');
+    expect(otherProjects[1]?.title).toContain('dog-breed');
   });
 
   it('actually reorders featured projects by period, not by input order', () => {
