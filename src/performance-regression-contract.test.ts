@@ -376,6 +376,19 @@ describe('performance regression contract', () => {
     }
   });
 
+  it('checks the DOM ceiling before the push, from the same number CI asserts (2026-12-19)', () => {
+    // Lighthouse runs only in CI, so the Merged Upstream redesign (3,926
+    // elements over a 3,900 ceiling) was found after it had deployed.
+    // performance-budgets.mjs runs on pre-push and counts the built home
+    // page's elements against lighthouserc.json's own `dom-size` value.
+    const budgets = read('scripts/checks/performance-budgets.mjs');
+    expect(budgets).toMatch(/resolve\(dirname\(fileURLToPath\(import\.meta\.url\)\), '\.\.', '\.\.', 'lighthouserc\.json'\)/);
+    expect(budgets).toMatch(/readFileSync\(lighthouseConfigPath, 'utf8'\)\)\.ci\.assert\.assertions\['dom-size'\]/);
+    expect(budgets).toMatch(/if \(homeElements > domCeiling\)/);
+    expect(budgets).not.toMatch(/domCeiling\s*=\s*\d/);
+    expect(read('package.json')).toMatch(/performance-budgets\.mjs/);
+  });
+
   it('keeps pre-deployment verification wired to strict performance checks', () => {
     const verifyScript = read('scripts/verify/verify-deployment.sh');
 

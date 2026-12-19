@@ -32,11 +32,10 @@ import {
 /** GitHub's merge glyph: two branches joining. Drawn here, not imported. */
 function MergeIcon() {
   return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <circle cx="4.5" cy="3" r="1.75" />
-      <circle cx="4.5" cy="13" r="1.75" />
-      <circle cx="12" cy="8" r="1.75" />
-      <path d="M4.5 4.75v6.5M4.5 4.75c0 2.25 1.5 3.25 5.75 3.25" strokeLinecap="round" />
+    // One path, not three circles and a path: this icon repeats on every
+    // pull request, and the page has an element budget (lighthouserc.json).
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M4.5 1.25a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5ZM4.5 11.25a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5ZM12 6.25a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5ZM4.5 4.75v6.5M4.5 4.75c0 2.25 1.5 3.25 5.75 3.25" />
     </svg>
   );
 }
@@ -53,7 +52,7 @@ function MergedBadge() {
 function DiffBar({ additions, deletions, largest }: { additions: number; deletions: number; largest: number }) {
   const bar = diffBar(additions, deletions, largest);
   return (
-    <span className="flex items-center gap-3 font-data text-xs">
+    <span className="mt-2 flex items-center gap-3 font-data text-xs">
       <span className="flex h-1.5 w-28 shrink-0 overflow-clip rounded-full bg-foreground/10" aria-hidden="true">
         <span className="h-full bg-success" style={{ width: `${bar.addedPercent}%` }} />
         <span className="h-full bg-danger" style={{ width: `${bar.deletedPercent}%` }} />
@@ -235,9 +234,7 @@ export default function OpenSource() {
                       <span>merged by {pr.mergedBy}</span>
                       {pr.url ? null : <span>private repository</span>}
                     </p>
-                    <div className="mt-2">
-                      <DiffBar additions={pr.additions} deletions={pr.deletions} largest={largest} />
-                    </div>
+                    <DiffBar additions={pr.additions} deletions={pr.deletions} largest={largest} />
                   </li>
                 ))}
               </ol>

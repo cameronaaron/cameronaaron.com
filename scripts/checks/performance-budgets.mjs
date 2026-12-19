@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { policyProblems } from '../generate/generate-content-security-policy.mjs';
 
@@ -227,6 +228,28 @@ for (const htmlFile of htmlFiles) {
         'entrance (`.reveal`) animate it.',
     );
   }
+}
+
+// The home page's element count, against the ceiling Lighthouse asserts in
+// CI (`dom-size` in lighthouserc.json, read here so there is one number).
+// Lighthouse ran only in CI, so a section that grew the page past it was
+// first caught after the push had deployed (2026-12-19: 3,926 elements, the
+// Merged Upstream redesign). The built HTML counts a little higher than
+// Lighthouse does after hydration (4,001 vs 3,926 on that build), so this
+// errs strict: it fails before CI would, never after.
+// The ceiling is this repository's, read from beside the script, whichever
+// build directory it is pointed at.
+const lighthouseConfigPath = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lighthouserc.json');
+const domCeiling = JSON.parse(readFileSync(lighthouseConfigPath, 'utf8')).ci.assert.assertions['dom-size'][1]
+  .maxNumericValue;
+const homeHtml = readFileSync(homeHtmlPath, 'utf8').replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/g, '<noscript></noscript>');
+const homeElements = (homeHtml.match(/<[a-zA-Z][a-zA-Z0-9-]*[\s>/]/g) ?? []).length;
+if (homeElements > domCeiling) {
+  errors.push(
+    `DOM size: out/index.html has ${homeElements} elements, over the ${domCeiling} Lighthouse asserts in CI ` +
+      '(lighthouserc.json `dom-size`). Cut elements (one SVG path beats five shapes; drop wrapper elements) ' +
+      'rather than raising the ceiling.',
+  );
 }
 
 // A scroll-driven animation measures the nearest scroll container, and

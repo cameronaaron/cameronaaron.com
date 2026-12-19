@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -99,6 +99,18 @@ describe('asset reporting and build integrity', () => {
     const scoped = unscoped.replace('as="image"', 'as="image" media="(min-width: 640px)"');
     const fontPreload = '<link rel="preload" href="/_next/static/media/a.woff2" as="font" crossorigin=""/>';
     expect(run(fixture(scoped + fontPreload + validHome)).stderr).not.toContain('Unscoped image preload');
+  });
+
+  it('rejects a home page with more elements than Lighthouse allows, and accepts one under it', () => {
+    // The ceiling is lighthouserc.json's own `dom-size`, so CI and pre-push agree (2026-12-19).
+    const ceiling = (JSON.parse(readFileSync(join(process.cwd(), 'lighthouserc.json'), 'utf8')) as {
+      ci: { assert: { assertions: Record<string, [string, { maxNumericValue: number }]> } };
+    }).ci.assert.assertions['dom-size'][1].maxNumericValue;
+    const rejected = run(fixture(validHome + '<i></i>'.repeat(ceiling)));
+    expect(rejected.status).toBe(1);
+    expect(rejected.stderr).toMatch(new RegExp(`DOM size: out/index\\.html has \\d+ elements, over the ${ceiling}`));
+
+    expect(run(fixture(validHome + '<i></i>'.repeat(100))).stderr).not.toContain('DOM size');
   });
 
   it('rejects content rendered nearly hidden, and accepts content rendered hidden', () => {
