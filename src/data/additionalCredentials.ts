@@ -45,11 +45,11 @@ export const academicVerificationResources: AcademicVerificationResource[] = [
 export const additionalCredentials: AdditionalCredential[] = [
   {
     name: 'Hospital Fire & Life Safety (Fire Card)',
-    issuer: 'LA Fire Card',
+    issuer: 'LA Fire Card, Inc.',
     issued: 'Nov 2026',
     verificationUrl: 'https://www.lafirecard.com/',
     verification: 'issuer',
-    notes: 'Required for hospital clinical placement in Los Angeles.',
+    notes: 'Standard course, taught by an LAFD-certified instructor. Valid through Nov 30, 2030; required for hospital clinical placement in Los Angeles.',
   },
   {
     name: 'Google Advanced Data Analytics Specialization',
