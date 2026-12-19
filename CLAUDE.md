@@ -282,7 +282,7 @@ style={{ y: backgroundY }}
 
 ### 7. Education grid is 4-column (xl) / 2-column (sm) — not 3-column
 
-`Education.tsx` uses `sm:grid-cols-2 xl:grid-cols-4` because there are now **4** education items (LACCD, Elmbridge M.Ed., Elmbridge Certificate, Connecticut College). If the count changes, update the grid class accordingly. Contract tests assert the sorted order: LACCD first (`Sep 2025 - Dec 2026`), then Elmbridge M.Ed. (`May 2023 - Jun 2026`).
+`Education.tsx` uses `sm:grid-cols-2 xl:grid-cols-4` because there are now **4** education items (LACCD, Elmbridge M.Ed., Elmbridge Certificate, Connecticut College). If the count changes, update the grid class accordingly. Contract tests assert the sorted order: LACCD first (`Sep 2025 - Jun 2027`), then Elmbridge M.Ed. (`May 2023 - Jun 2026`).
 
 The four cards share a row, so each is as tall as the tallest. A card shows
 its first four detail lines and folds the rest behind a native

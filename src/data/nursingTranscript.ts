@@ -16,7 +16,8 @@ export interface TranscriptCourse {
 
 /**
  * Cameron's actual coursework, sourced from College_data/LAC_SR_TSRPT (LACCD
- * unofficial transcript, printed Nov 1, 2026; Fall 2026 enrollment from View My Classes, Nov 11) and the Connecticut College /
+ * unofficial transcript, printed Nov 1, 2026; Fall 2026 enrollment from View My Classes, Nov 11; Winter and
+ * Spring 2027 enrollment from LACCD student records, Dec 18) and the Connecticut College /
  * UMass Amherst transcripts. Each course is tagged with the generic
  * requirement category it satisfies so it can be matched against any
  * program's prerequisite list (see matching-logic.ts). Courses that don't
@@ -167,6 +168,21 @@ export const transcriptCourses: TranscriptCourse[] = [
     institution: 'Los Angeles City College',
     units: 3,
     status: 'in-progress',
+  },
+  {
+    category: 'written-communication',
+    course: 'ENGL C1001 — Critical Thinking & Writing (LACCD, Winter 2027)',
+    institution: 'Los Angeles Community College District',
+    units: 3,
+    status: 'planned',
+  },
+  {
+    category: 'general-chemistry',
+    course: 'CHEM 101 — General Chemistry I (LACCD, Spring 2027)',
+    institution: 'Los Angeles Community College District',
+    units: 5,
+    status: 'planned',
+    hasLab: true,
   },
   {
     category: 'general-chemistry',

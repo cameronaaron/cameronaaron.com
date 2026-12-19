@@ -62,11 +62,12 @@ describe('data module coverage', () => {
     );
 
     expect(laccd).toBeDefined();
-    expect(laccd?.period).toBe('Sep 2025 - Dec 2026');
-    // Oct 2, 2026 LACCD transcript: cum GPA 3.74 (157 grade points / 42 GPA
-    // units), 43.00 units earned. The Aug figures (3.72 / 40.00) predate
-    // POL SCI 019 posting.
-    expect(laccd?.details.some((d) => d.includes('3.74'))).toBe(true);
+    // LACCD's program of study expects completion Jun 7, 2027 (Health Science A.S.).
+    expect(laccd?.period).toBe('Sep 2025 - Jun 2027');
+    // LACCD student records, Dec 18, 2026: cumulative GPA 3.756, after
+    // PHILOS 020 (A) posted for Fall 2026. Units earned stay at 43.00 through
+    // Summer 2026 until the rest of Fall 2026 posts after Dec 20.
+    expect(laccd?.details.some((d) => d.includes('3.756'))).toBe(true);
     expect(laccd?.details.some((d) => d.includes('43.00'))).toBe(true);
     expect(laccd?.details.some((d) => d.includes('POL SCI 019'))).toBe(true);
     expect(laccd?.details.some((d) => d.includes('ENGL C1000'))).toBe(true);
@@ -92,20 +93,44 @@ describe('data module coverage', () => {
     expect(honorsAndAffiliations.some((h) => h.label.includes('Magna Cum Laude'))).toBe(true);
   });
 
-  it('lists the two petitioned degrees as pending on chemistry, never as awarded', () => {
-    // Oct 1, 2026 graduation petition: the Natural and Applied Sciences A.A.
-    // posted for Summer 2026; Pre-Allied Health (A.S.) and Social and
-    // Behavioral Sciences (A.A.) were not awarded yet, missing CHEM 060 or
-    // CHEM 101; CHEM 051, in progress Fall 2026, meets that requirement.
-    // When they post, replace this line with the awarded term.
+  it('lists both posted A.A. degrees as awarded and every petitioned award as pending', () => {
+    // LACCD student records, Dec 18, 2026: the Summer 2026 graduation
+    // application awarded BOTH Liberal Arts A.A.s (Natural and Applied
+    // Sciences; Social and Behavioral Sciences). The Oct 1 petition note that
+    // said Social and Behavioral was not awarded was overtaken when its
+    // course substitutions were honored.
     const laccd = educationItems.find((item) =>
       item.institution.includes('Los Angeles Community College District')
     );
-    const pending = laccd?.details.find((d) => d.includes('Pre-Allied Health'));
-    expect(pending).toContain('Social and Behavioral Sciences');
-    expect(pending).toContain('CHEM 051');
-    expect(pending).toContain('in progress');
-    expect(pending).toMatch(/awarded on completion of CHEM 051/);
+    const awarded = laccd?.details.find((d) => d.includes('Magna Cum Laude'));
+    expect(awarded).toContain('Social and Behavioral Sciences');
+    expect(awarded).not.toMatch(/pending|petitioned/i);
+
+    // Pre-Allied Health: the LACC evaluator ruled it needs CHEM 060 or
+    // CHEM 101. CHEM 051 does not complete it (the site said so until
+    // 2026-12-18); it completes WLAC's A.S. Health Science instead.
+    const preAllied = laccd?.details.find((d) => d.includes('Pre-Allied Health'));
+    expect(preAllied).toMatch(/petitioned/);
+    expect(preAllied).toContain('CHEM 101');
+    expect(preAllied).not.toContain('CHEM 051');
+    const healthScience = laccd?.details.find((d) => d.includes('A.S. Health Science'));
+    expect(healthScience).toMatch(/pending evaluation/);
+    expect(healthScience).toContain('CHEM 051');
+
+    // Every not-yet-posted award sits on a line that says it is pending.
+    for (const award of ['Cal-GETC', 'Health Professions', 'Pre-Health Professions', 'Interdisciplinary Studies']) {
+      const line = laccd?.details.find((d) => d.includes(award));
+      expect(line, award).toMatch(/pending evaluation/);
+    }
+  });
+
+  it('lists enrolled Winter and Spring 2027 courses as not yet graded', () => {
+    for (const code of ['ENGL C1001', 'COMM 151', 'NRS-HCA 400', 'CHEM 101']) {
+      const course = prerequisiteCourses.find((c) => c.course.includes(code));
+      expect(course, code).toBeDefined();
+      expect(course?.status).toMatch(/^Enrolled \((Winter|Spring) 2027\)$/);
+      expect(course?.gpa).toBeUndefined();
+    }
   });
 
   it('records the Summer 2026 STAT 101 statistics course as completed with an A', () => {

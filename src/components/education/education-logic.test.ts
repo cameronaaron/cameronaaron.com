@@ -113,7 +113,7 @@ describe('education logic', () => {
   it('builds all sorted education collections used by the component', () => {
     const collections = buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
 
-    expect(collections.sortedEducationItems[0]?.period).toBe('Sep 2025 - Dec 2026');
+    expect(collections.sortedEducationItems[0]?.period).toBe('Sep 2025 - Jun 2027');
     expect(collections.sortedHonorsAndAffiliations[0].label).toContain('Magna Cum Laude');
     expect(collections.sortedHonorsAndAffiliations[1].label).toContain('Item Review Panel');
     expect(collections.sortedPrerequisiteCourses.length).toBe(prerequisiteCourses.length);
