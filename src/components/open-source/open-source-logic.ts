@@ -1,4 +1,4 @@
-import type { MergedPullRequest, UpstreamProject, UpstreamProjectId } from '@/data/openSource';
+import type { Benchmark, MergedPullRequest, UpstreamProject, UpstreamProjectId } from '@/data/openSource';
 
 /** Everything the section says in numbers, derived from the rows in one pass. */
 export interface ContributionSummary {
@@ -72,17 +72,8 @@ export function groupPullRequestsByProject(
   return result;
 }
 
-export type DiffBlock = 'added' | 'deleted' | 'neutral';
-
 /** The year the merge calendar draws. */
 export const CALENDAR_YEAR = 2026;
-
-/** Colour of a diffstat square: the success and danger inks, a faint neutral. */
-export const DIFF_BLOCK_CLASS: Record<DiffBlock, string> = {
-  added: 'bg-success',
-  deleted: 'bg-danger',
-  neutral: 'bg-foreground/15',
-};
 
 const COUNT_FORMAT = new Intl.NumberFormat('en-US');
 
@@ -91,26 +82,128 @@ export function formatCount(value: number): string {
   return COUNT_FORMAT.format(value);
 }
 
-/** GitHub draws a diff's size as five squares; so does this section. */
-export const DIFFSTAT_BLOCKS = 5;
+/** The most lines any one pull request changed (added plus removed). */
+export function largestChange(pullRequests: MergedPullRequest[]): number {
+  let largest = 0;
+  for (const pr of pullRequests) {
+    const total = pr.additions + pr.deletions;
+    if (total > largest) largest = total;
+  }
+  return largest;
+}
+
+export interface DiffBar {
+  /** Share of the bar's track drawn green, 0-100. */
+  addedPercent: number;
+  /** Share of the bar's track drawn red, 0-100. */
+  deletedPercent: number;
+}
+
+function toTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}
 
 /**
- * The squares of a diffstat: green for the share of lines added, red for the
- * share removed. A side with any lines gets at least one square, so a
- * one-line deletion beside a large addition still shows.
+ * A pull request's diff as one bar: its length is the lines changed on a log
+ * scale against the largest pull request (a linear one would draw a 2-line fix
+ * as a dot beside a 3,985-line feature), split green and red by the share of
+ * lines added and removed.
  */
-export function diffstatBlocks(additions: number, deletions: number, blocks: number = DIFFSTAT_BLOCKS): DiffBlock[] {
+export function diffBar(additions: number, deletions: number, largest: number): DiffBar {
   const total = additions + deletions;
-  const squares: DiffBlock[] = [];
-  if (total === 0) {
-    for (let i = 0; i < blocks; i += 1) squares.push('neutral');
-    return squares;
+  if (total <= 0 || largest <= 0) return { addedPercent: 0, deletedPercent: 0 };
+  const length = Math.min(100, (Math.log1p(total) / Math.log1p(largest)) * 100);
+  const addedPercent = toTenth((length * additions) / total);
+  return { addedPercent, deletedPercent: toTenth(length - addedPercent) };
+}
+
+export type WallSize = 'lead' | 'major' | 'minor';
+
+/** Type size of a project on the wall, by how many of its pull requests merged. */
+export const WALL_SIZE_CLASS: Record<WallSize, string> = {
+  lead: 'text-4xl md:text-6xl',
+  major: 'text-3xl md:text-5xl',
+  minor: 'text-2xl md:text-4xl',
+};
+
+/** Five or more merged pull requests lead the wall; three or more are major. */
+export function wallSize(count: number): WallSize {
+  if (count >= 5) return 'lead';
+  if (count >= 3) return 'major';
+  return 'minor';
+}
+
+export interface WallEntry {
+  id: UpstreamProjectId;
+  name: string;
+  count: number;
+  size: WallSize;
+}
+
+/** The projects as the wall names them: most merged first, then by name. */
+export function projectWall(groups: ProjectGroup[]): WallEntry[] {
+  const wall: WallEntry[] = [];
+  for (const group of groups) {
+    const count = group.pullRequests.length;
+    wall.push({ id: group.project.id, name: group.project.name, count, size: wallSize(count) });
   }
-  let added = Math.round((additions / total) * blocks);
-  if (additions > 0 && added === 0) added = 1;
-  if (deletions > 0 && added === blocks) added = blocks - 1;
-  for (let i = 0; i < blocks; i += 1) squares.push(i < added ? 'added' : 'deleted');
-  return squares;
+  wall.sort((a, b) => (a.count === b.count ? a.name.localeCompare(b.name) : b.count - a.count));
+  return wall;
+}
+
+/** The id of a project's card, which its name on the wall links to. */
+export function projectAnchor(id: UpstreamProjectId): string {
+  return `open-source-${id}`;
+}
+
+/** "1 pull request", "29 pull requests". */
+export function pluralize(count: number, noun: string): string {
+  return `${formatCount(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** Each project's display name by id, for O(1) lookups. */
+export function buildProjectNameMap(projects: UpstreamProject[]): Map<UpstreamProjectId, string> {
+  const names = new Map<UpstreamProjectId, string>();
+  for (const project of projects) names.set(project.id, project.name);
+  return names;
+}
+
+/** How many times faster the change made the task: before over after. */
+export function speedup(benchmark: Benchmark): number {
+  return benchmark.beforeSeconds / benchmark.afterSeconds;
+}
+
+/** 92.12 -> "92×", 4.56 -> "4.6×": whole numbers from ten up. */
+export function formatSpeedup(factor: number): string {
+  return factor >= 10 ? `${Math.round(factor)}×` : `${Math.round(factor * 10) / 10}×`;
+}
+
+/** 31.966 -> "32.0 s", 0.347 -> "0.35 s". */
+export function formatSeconds(seconds: number): string {
+  return `${seconds >= 10 ? seconds.toFixed(1) : seconds.toFixed(2)} s`;
+}
+
+/**
+ * The merged pull request with the largest measured speed-up. The section
+ * leads with it, so data without one is an error at build time.
+ */
+export function headlineBenchmark(
+  pullRequests: MergedPullRequest[],
+): { pullRequest: MergedPullRequest; benchmark: Benchmark; factor: number } {
+  let best: { pullRequest: MergedPullRequest; benchmark: Benchmark; factor: number } | undefined;
+  for (const pr of pullRequests) {
+    if (!pr.benchmark) continue;
+    const factor = speedup(pr.benchmark);
+    if (!best || factor > best.factor) best = { pullRequest: pr, benchmark: pr.benchmark, factor };
+  }
+  if (!best) throw new Error('no merged pull request carries a benchmark for the section to lead with');
+  return best;
+}
+
+/** The first note leads the section, set large; the rest follow it. */
+export function splitLeadNote<T>(notes: T[]): { lead: T; rest: T[] } {
+  if (notes.length === 0) throw new Error('the section needs at least one maintainer note to lead with');
+  return { lead: notes[0], rest: notes.slice(1) };
 }
 
 const DAY_MS = 86_400_000;

@@ -1,51 +1,108 @@
 import SectionHeader from '@/components/ui/SectionHeader';
-import { maintainerNotes, mergedPullRequests, upstreamProjects } from '@/data/openSource';
+import type React from 'react';
+import { maintainerNotes, mergedPullRequests, upstreamProjects, type MaintainerNote, type MergedPullRequest } from '@/data/openSource';
 import {
+  buildProjectNameMap,
   describeCalendar,
-  diffstatBlocks,
+  diffBar,
   formatMergeDate,
+  formatSeconds,
+  formatSpeedup,
   groupPullRequestsByProject,
+  headlineBenchmark,
+  largestChange,
   monthLabels,
+  pluralize,
+  projectAnchor,
+  projectWall,
   pullRequestLabel,
+  splitLeadNote,
   summarizeContributions,
   weeklyMergeCalendar,
   CALENDAR_YEAR,
-  DIFF_BLOCK_CLASS,
   formatCount,
   MERGE_LEVEL_CLASS,
+  WALL_SIZE_CLASS,
 } from '@/components/open-source/open-source-logic';
 
-// Server Component: every number and square below is computed once, at build,
-// from src/data/openSource.ts. The reactions are CSS (mark-link, lift), so the
-// section ships no JavaScript.
+// Server Component: every number, bar and square below is computed once, at
+// build, from src/data/openSource.ts. The reactions are CSS (mark-link, lift),
+// so the section ships no JavaScript.
 
-function Diffstat({ additions, deletions }: { additions: number; deletions: number }) {
+/** GitHub's merge glyph: two branches joining. Drawn here, not imported. */
+function MergeIcon() {
   return (
-    <span className="inline-flex items-center gap-2 font-data text-xs">
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <circle cx="4.5" cy="3" r="1.75" />
+      <circle cx="4.5" cy="13" r="1.75" />
+      <circle cx="12" cy="8" r="1.75" />
+      <path d="M4.5 4.75v6.5M4.5 4.75c0 2.25 1.5 3.25 5.75 3.25" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MergedBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-merged px-2 py-0.5 text-xs font-semibold text-merged-foreground" aria-hidden="true">
+      <MergeIcon />
+      Merged
+    </span>
+  );
+}
+
+function DiffBar({ additions, deletions, largest }: { additions: number; deletions: number; largest: number }) {
+  const bar = diffBar(additions, deletions, largest);
+  return (
+    <span className="flex items-center gap-3 font-data text-xs">
+      <span className="flex h-1.5 w-28 shrink-0 overflow-clip rounded-full bg-foreground/10" aria-hidden="true">
+        <span className="h-full bg-success" style={{ width: `${bar.addedPercent}%` }} />
+        <span className="h-full bg-danger" style={{ width: `${bar.deletedPercent}%` }} />
+      </span>
       <span className="text-success">+{formatCount(additions)}</span>
       <span className="text-danger">−{formatCount(deletions)}</span>
-      <span className="inline-flex gap-0.5" aria-hidden="true">
-        {diffstatBlocks(additions, deletions).map((block, index) => (
-          <span key={index} className={`h-2 w-2 rounded-[2px] ${DIFF_BLOCK_CLASS[block]}`} />
-        ))}
-      </span>
     </span>
+  );
+}
+
+/** A pull request's text, linked to it unless the repository is private. */
+function PullRequestText({ pr, className, children }: { pr: MergedPullRequest; className: string; children: React.ReactNode }) {
+  return pr.url ? (
+    <a href={pr.url} target="_blank" rel="noopener noreferrer" className={className}>
+      <span className="mark-link">{children}</span>
+    </a>
+  ) : (
+    <p className={className}>{children}</p>
+  );
+}
+
+function NoteAttribution({ note }: { note: MaintainerNote }) {
+  return (
+    <>
+      <a
+        href={note.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-6 items-center font-semibold text-foreground"
+        aria-label={`${note.author}'s comment on ${note.repository} pull request ${note.number}`}
+      >
+        <span className="mark-link">@{note.author}</span>
+      </a>
+      <span> on {note.repository} #{note.number}</span>
+    </>
   );
 }
 
 export default function OpenSource() {
   const summary = summarizeContributions(mergedPullRequests);
   const groups = groupPullRequestsByProject(upstreamProjects, mergedPullRequests);
+  const wall = projectWall(groups);
+  const largest = largestChange(mergedPullRequests);
+  const { lead, rest } = splitLeadNote(maintainerNotes);
+  const headline = headlineBenchmark(mergedPullRequests);
+  const projectNames = buildProjectNameMap(upstreamProjects);
   const weeks = weeklyMergeCalendar(mergedPullRequests, CALENDAR_YEAR);
   const labels = monthLabels(weeks);
   const columns = { gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` };
-
-  const stats = [
-    { label: 'Pull requests merged', value: formatCount(summary.pullRequests) },
-    { label: 'Projects', value: formatCount(summary.projects) },
-    { label: 'Lines added', value: `+${formatCount(summary.additions)}` },
-    { label: 'Lines removed', value: `−${formatCount(summary.deletions)}` },
-  ];
 
   return (
     <section id="open-source" className="py-20 md:py-28" aria-labelledby="open-source-heading">
@@ -56,16 +113,79 @@ export default function OpenSource() {
           subtitle="Fixes and features accepted into other people's open-source projects, from a hardened Android to population-genetics tools"
         />
 
-        <dl className="grid grid-cols-2 gap-px overflow-clip rounded-2xl border border-foreground/10 bg-foreground/10 md:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="bg-surface p-5 md:p-6">
-              <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-              <dd className="mt-1 font-display font-data text-4xl text-foreground md:text-5xl">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <figure className="grid grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:gap-10">
+          <span
+            className="flex h-16 w-16 items-start justify-center rounded-2xl bg-accent font-display text-7xl leading-none text-accent-foreground md:h-24 md:w-24 md:text-9xl"
+            aria-hidden="true"
+          >
+            “
+          </span>
+          <div>
+            <blockquote className="font-display text-3xl leading-tight text-foreground md:text-5xl xl:text-6xl">{lead.quote}</blockquote>
+            <figcaption className="mt-6 text-base text-muted-foreground">
+              <NoteAttribution note={lead} />
+              <span className="mt-1 block text-sm">{lead.context}</span>
+            </figcaption>
+          </div>
+        </figure>
 
-        <figure className="mt-6 rounded-2xl border border-foreground/10 bg-surface p-5 md:p-6">
+        <div className="mt-12 grid grid-cols-1 items-center gap-6 rounded-3xl border border-foreground/10 bg-surface p-6 md:grid-cols-[auto_minmax(0,1fr)] md:gap-10 md:p-10">
+          <p className="font-display leading-none text-foreground">
+            <span className="rounded-2xl bg-accent px-4 text-7xl text-accent-foreground md:text-9xl">
+              {formatSpeedup(headline.factor)}
+            </span>
+            <span className="mt-3 block text-2xl md:text-3xl">faster</span>
+          </p>
+          <div>
+            <p className="font-display text-2xl leading-snug text-foreground md:text-3xl">
+              {headline.benchmark.task} in {projectNames.get(headline.pullRequest.project)}
+            </p>
+            <p className="mt-3 font-data text-base text-muted-foreground">
+              {headline.benchmark.size}: {formatSeconds(headline.benchmark.beforeSeconds)} before,{' '}
+              {formatSeconds(headline.benchmark.afterSeconds)} after, timed in the pull request
+            </p>
+            <PullRequestText pr={headline.pullRequest} className="mt-4 inline-flex min-h-6 items-center text-sm font-semibold text-foreground">
+              {pullRequestLabel(headline.pullRequest)}: {headline.pullRequest.title}
+            </PullRequestText>
+          </div>
+        </div>
+
+        <div className="reveal-cascade mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rest.map((note) => (
+            <figure key={note.url} className="reveal flex flex-col rounded-2xl border border-foreground/10 bg-surface p-5">
+              <blockquote className="flex-1 font-display text-lg leading-snug text-foreground">{note.quote}</blockquote>
+              <figcaption className="mt-4 text-sm text-muted-foreground">
+                <NoteAttribution note={note} />
+                <span className="mt-1 block text-xs">{note.context}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <div className="mt-16 border-t border-foreground/10 pt-10">
+          <h3 className="text-sm text-muted-foreground">Merged into</h3>
+          <ul className="mt-4 flex flex-wrap items-baseline gap-x-8 gap-y-3">
+            {wall.map((entry) => (
+              <li key={entry.id}>
+                <a
+                  href={`#${projectAnchor(entry.id)}`}
+                  className={`font-display leading-none text-foreground ${WALL_SIZE_CLASS[entry.size]}`}
+                  aria-label={`${entry.name}, ${pluralize(entry.count, 'merged pull request')}`}
+                >
+                  <span className="mark-link">{entry.name}</span>
+                  <span className="ml-1 align-super font-data text-sm text-muted-foreground">{entry.count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 font-data text-sm text-muted-foreground">
+            {pluralize(summary.pullRequests, 'pull request')} merged into {pluralize(summary.projects, 'project')} ·{' '}
+            <span className="text-success">+{formatCount(summary.additions)}</span>{' '}
+            <span className="text-danger">−{formatCount(summary.deletions)}</span> lines
+          </p>
+        </div>
+
+        <figure className="mt-10 rounded-2xl border border-foreground/10 bg-surface p-5 md:p-6">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-display text-2xl text-foreground">{CALENDAR_YEAR}, week by week</span>
             <span className="text-sm text-muted-foreground">Each mark is a week; darker means more merged</span>
@@ -86,38 +206,17 @@ export default function OpenSource() {
           </div>
         </figure>
 
-        <h3 className="mt-14 mb-5 font-display text-3xl font-medium text-foreground">What maintainers said</h3>
-        <div className="reveal-cascade grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {maintainerNotes.map((note) => (
-            <figure key={note.url} className="reveal flex flex-col rounded-2xl border border-foreground/10 bg-surface p-6">
-              <blockquote className="flex-1 font-display text-xl leading-snug text-foreground">
-                <span className="mr-1 rounded-sm bg-accent px-1 text-accent-foreground" aria-hidden="true">“</span>
-                {note.quote}
-              </blockquote>
-              <figcaption className="mt-5 text-sm text-muted-foreground">
-                <a
-                  href={note.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-6 items-center font-semibold text-foreground"
-                  aria-label={`${note.author}'s comment on ${note.repository} pull request ${note.number}`}
-                >
-                  <span className="mark-link">@{note.author}</span>
-                </a>
-                <span> on {note.repository} #{note.number}</span>
-                <span className="mt-1 block">{note.context}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
         <h3 className="mt-14 mb-5 font-display text-3xl font-medium text-foreground">Where they landed</h3>
         <div className="reveal-cascade grid grid-cols-1 gap-4 md:grid-cols-2">
           {groups.map((group) => (
-            <article key={group.project.id} className="reveal lift rounded-2xl border border-foreground/10 bg-surface p-6">
+            <article
+              key={group.project.id}
+              id={projectAnchor(group.project.id)}
+              className="reveal lift scroll-mt-28 rounded-2xl border border-foreground/10 bg-surface p-6"
+            >
               <header className="flex items-start justify-between gap-4">
                 <div>
-                  <h4 className="font-display text-2xl text-foreground">{group.project.name}</h4>
+                  <h4 className="font-display text-3xl text-foreground">{group.project.name}</h4>
                   <p className="mt-1 text-sm text-muted-foreground">{group.project.summary}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-muted px-3 py-1 font-data text-xs text-foreground">
@@ -127,20 +226,19 @@ export default function OpenSource() {
               <ol className="mt-4 divide-y divide-foreground/10">
                 {group.pullRequests.map((pr) => (
                   <li key={pullRequestLabel(pr)} className="py-3">
-                    {pr.url ? (
-                      <a href={pr.url} target="_blank" rel="noopener noreferrer" className="block py-0.5 text-foreground">
-                        <span className="mark-link">{pr.title}</span>
-                      </a>
-                    ) : (
-                      <p className="py-0.5 text-foreground">{pr.title}</p>
-                    )}
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <PullRequestText pr={pr} className="block py-0.5 text-foreground">
+                      {pr.title}
+                    </PullRequestText>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <MergedBadge />
                       <span className="font-data">{pullRequestLabel(pr)}</span>
                       <span className="font-data">{formatMergeDate(pr.merged)}</span>
                       <span>merged by {pr.mergedBy}</span>
                       {pr.url ? null : <span>private repository</span>}
-                      <Diffstat additions={pr.additions} deletions={pr.deletions} />
                     </p>
+                    <div className="mt-2">
+                      <DiffBar additions={pr.additions} deletions={pr.deletions} largest={largest} />
+                    </div>
                   </li>
                 ))}
               </ol>

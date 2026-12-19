@@ -563,7 +563,8 @@ were deleted on purpose. Do not bring them back unasked.
   cards. The one loud colour is `accent` (#d8f24b), EMS high-visibility
   yellow-green, used like a highlighter: the active nav link, selected
   filters, the block behind the portrait, link hovers. Status inks are
-  `success` / `warning` / `danger`.
+  `success` / `warning` / `danger`, plus `merged` (GitHub's purple), drawn
+  only on a merged pull request's badge in Merged Upstream.
 - **Tokens only.** There is no `text-white`, `bg-black`, `border-white/10`,
   `text-cyan-300` or `bg-emerald-500` anywhere in the source: use
   `text-foreground`, `bg-surface`, `border-foreground/10`, `text-primary`,

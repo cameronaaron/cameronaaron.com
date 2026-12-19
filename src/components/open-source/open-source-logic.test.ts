@@ -3,18 +3,28 @@ import type { MergedPullRequest, UpstreamProject } from '@/data/openSource';
 import {
   busiestWeek,
   CALENDAR_YEAR,
-  DIFF_BLOCK_CLASS,
   formatCount,
   MERGE_LEVEL_CLASS,
+  buildProjectNameMap,
   describeCalendar,
-  diffstatBlocks,
-  DIFFSTAT_BLOCKS,
+  diffBar,
+  formatSeconds,
+  formatSpeedup,
+  headlineBenchmark,
+  speedup,
   formatMergeDate,
   groupPullRequestsByProject,
+  largestChange,
   mergeLevel,
   monthLabels,
+  pluralize,
+  projectAnchor,
+  projectWall,
   pullRequestLabel,
+  splitLeadNote,
   summarizeContributions,
+  wallSize,
+  WALL_SIZE_CLASS,
   weeklyMergeCalendar,
 } from './open-source-logic';
 
@@ -99,34 +109,129 @@ describe('groupPullRequestsByProject', () => {
   });
 });
 
-describe('diffstatBlocks', () => {
-  it('draws five squares by default', () => {
-    expect(DIFFSTAT_BLOCKS).toBe(5);
-    expect(diffstatBlocks(3, 2)).toHaveLength(5);
+describe('largestChange', () => {
+  it('is the most lines one pull request added and removed together', () => {
+    expect(largestChange([pr({ additions: 10, deletions: 2 }), pr({ additions: 3, deletions: 20 }), pr({ additions: 1, deletions: 1 })])).toBe(23);
   });
 
-  it('splits the squares by the share of lines added and removed', () => {
-    expect(diffstatBlocks(3, 2)).toEqual(['added', 'added', 'added', 'deleted', 'deleted']);
-    expect(diffstatBlocks(45, 100)).toEqual(['added', 'added', 'deleted', 'deleted', 'deleted']);
+  it('is 0 for no pull requests', () => {
+    expect(largestChange([])).toBe(0);
+  });
+});
+
+describe('diffBar', () => {
+  it('draws the largest pull request across the whole track, split by lines added and removed', () => {
+    expect(diffBar(75, 25, 100)).toEqual({ addedPercent: 75, deletedPercent: 25 });
   });
 
-  it('is all neutral when nothing changed', () => {
-    expect(diffstatBlocks(0, 0)).toEqual(['neutral', 'neutral', 'neutral', 'neutral', 'neutral']);
+  it('draws a small change on a log scale, so a two-line fix is still visible', () => {
+    // log1p(2) / log1p(3985) = 13.25%: half green, rounded down to a tenth, and the rest red.
+    expect(diffBar(1, 1, 3985)).toEqual({ addedPercent: 6.6, deletedPercent: 6.7 });
+    const linear = (2 / 3985) * 100;
+    const drawn = diffBar(1, 1, 3985);
+    expect(drawn.addedPercent + drawn.deletedPercent).toBeGreaterThan(linear * 20);
   });
 
-  it('is all added for a pure addition and all deleted for a pure deletion', () => {
-    expect(diffstatBlocks(18, 0)).toEqual(['added', 'added', 'added', 'added', 'added']);
-    expect(diffstatBlocks(0, 7)).toEqual(['deleted', 'deleted', 'deleted', 'deleted', 'deleted']);
+  it('grows with the change and never passes the track', () => {
+    const small = diffBar(10, 0, 1000);
+    const big = diffBar(500, 0, 1000);
+    expect(big.addedPercent).toBeGreaterThan(small.addedPercent);
+    expect(diffBar(5000, 0, 1000)).toEqual({ addedPercent: 100, deletedPercent: 0 });
   });
 
-  it('gives a small side one square rather than none', () => {
-    expect(diffstatBlocks(196, 3)).toEqual(['added', 'added', 'added', 'added', 'deleted']);
-    expect(diffstatBlocks(1, 300)).toEqual(['added', 'deleted', 'deleted', 'deleted', 'deleted']);
+  it('is all green for a pure addition and all red for a pure deletion', () => {
+    expect(diffBar(100, 0, 100).deletedPercent).toBe(0);
+    expect(diffBar(0, 100, 100)).toEqual({ addedPercent: 0, deletedPercent: 100 });
   });
 
-  it('takes another square count', () => {
-    expect(diffstatBlocks(1, 1, 2)).toEqual(['added', 'deleted']);
-    expect(diffstatBlocks(0, 0, 3)).toHaveLength(3);
+  it('draws nothing when nothing changed or there is no scale', () => {
+    expect(diffBar(0, 0, 100)).toEqual({ addedPercent: 0, deletedPercent: 0 });
+    expect(diffBar(5, 5, 0)).toEqual({ addedPercent: 0, deletedPercent: 0 });
+  });
+});
+
+describe('the project wall', () => {
+  it('sizes a project by its merged pull requests: five or more lead, three or more are major', () => {
+    expect([1, 2, 3, 4, 5, 9].map(wallSize)).toEqual(['minor', 'minor', 'major', 'major', 'lead', 'lead']);
+  });
+
+  it('lists the most merged project first, then by name, with each count', () => {
+    const groups = groupPullRequestsByProject(PROJECTS, [
+      pr({ project: 'rea', number: 1 }),
+      pr({ project: 'stitch', number: 2 }),
+      pr({ project: 'uutils', number: 3 }),
+      pr({ project: 'uutils', number: 4 }),
+      pr({ project: 'uutils', number: 5 }),
+    ]);
+    expect(projectWall(groups)).toEqual([
+      { id: 'uutils', name: 'uutils', count: 3, size: 'major' },
+      { id: 'rea', name: 'rea', count: 1, size: 'minor' },
+      { id: 'stitch', name: 'STITCH', count: 1, size: 'minor' },
+    ]);
+  });
+
+  it('links a name to its project card by a stable id', () => {
+    expect(projectAnchor('grapheneos')).toBe('open-source-grapheneos');
+  });
+});
+
+describe('pluralize', () => {
+  it('counts with the noun singular for one and plural otherwise', () => {
+    expect(pluralize(1, 'pull request')).toBe('1 pull request');
+    expect(pluralize(0, 'project')).toBe('0 projects');
+    expect(pluralize(1234, 'line')).toBe('1,234 lines');
+  });
+});
+
+describe('speed-ups', () => {
+  const timing = { task: 'Reading a panel', size: '80,000 sites', beforeSeconds: 31.966, afterSeconds: 0.347 };
+
+  it('is the time before over the time after', () => {
+    expect(speedup(timing)).toBeCloseTo(92.12, 2);
+    expect(speedup({ ...timing, beforeSeconds: 10, afterSeconds: 4 })).toBe(2.5);
+  });
+
+  it('rounds to whole numbers from ten up and to a tenth below', () => {
+    expect(formatSpeedup(92.12)).toBe('92×');
+    expect(formatSpeedup(10)).toBe('10×');
+    expect(formatSpeedup(4.56)).toBe('4.6×');
+    expect(formatSpeedup(2.5)).toBe('2.5×');
+  });
+
+  it('writes seconds to a tenth from ten up and to a hundredth below', () => {
+    expect(formatSeconds(31.966)).toBe('32.0 s');
+    expect(formatSeconds(10)).toBe('10.0 s');
+    expect(formatSeconds(0.347)).toBe('0.35 s');
+  });
+
+  it('picks the pull request with the largest speed-up wherever it sits, and throws when none is timed', () => {
+    const slow = pr({ number: 1, benchmark: { ...timing, beforeSeconds: 6, afterSeconds: 3 } });
+    const fast = pr({ number: 2, benchmark: timing });
+    const none = pr({ number: 3 });
+    const expected = { pullRequest: fast, benchmark: timing, factor: speedup(timing) };
+    expect(headlineBenchmark([slow, none, fast])).toEqual(expected);
+    expect(headlineBenchmark([fast, slow])).toEqual(expected);
+    expect(() => headlineBenchmark([none])).toThrow('no merged pull request carries a benchmark');
+  });
+});
+
+describe('buildProjectNameMap', () => {
+  it('names each project by its id', () => {
+    const names = buildProjectNameMap(PROJECTS);
+    expect(names.get('stitch')).toBe('STITCH');
+    expect(names.get('mullvad')).toBe('Mullvad VPN');
+    expect(names.size).toBe(PROJECTS.length);
+  });
+});
+
+describe('splitLeadNote', () => {
+  it('leads with the first note and keeps the rest in order', () => {
+    expect(splitLeadNote(['a', 'b', 'c'])).toEqual({ lead: 'a', rest: ['b', 'c'] });
+    expect(splitLeadNote(['only'])).toEqual({ lead: 'only', rest: [] });
+  });
+
+  it('throws rather than render an empty lead', () => {
+    expect(() => splitLeadNote([])).toThrow('at least one maintainer note');
   });
 });
 
@@ -259,8 +364,12 @@ describe('presentation tables', () => {
     expect(formatCount(7)).toBe('7');
   });
 
-  it('colours every diff block and every calendar level with a token, darker as merges grow', () => {
-    expect(DIFF_BLOCK_CLASS).toEqual({ added: 'bg-success', deleted: 'bg-danger', neutral: 'bg-foreground/15' });
+  it('sizes the wall from large to small and colours each calendar level with a token, darker as merges grow', () => {
+    expect(WALL_SIZE_CLASS).toEqual({
+      lead: 'text-4xl md:text-6xl',
+      major: 'text-3xl md:text-5xl',
+      minor: 'text-2xl md:text-4xl',
+    });
     expect(MERGE_LEVEL_CLASS).toEqual({ 0: 'bg-foreground/[0.07]', 1: 'bg-primary/35', 2: 'bg-primary/65', 3: 'bg-primary' });
   });
 

@@ -52,6 +52,21 @@ export interface MergedPullRequest {
   /** GitHub login of the person who merged it. */
   mergedBy: string;
   project: UpstreamProjectId;
+  /** A timing the pull request itself measured, before and after the change. */
+  benchmark?: Benchmark;
+}
+
+/**
+ * One row of a pull request's own before/after timing table, copied as
+ * published. The speed-up on the page is computed from these two numbers.
+ */
+export interface Benchmark {
+  /** What was timed, in words a visitor can follow. */
+  task: string;
+  /** The input size of the row quoted, e.g. "80,000 sites". */
+  size: string;
+  beforeSeconds: number;
+  afterSeconds: number;
 }
 
 export interface MaintainerNote {
@@ -138,6 +153,14 @@ export const mergedPullRequests: MergedPullRequest[] = [
     deletions: 17,
     mergedBy: "Zilong-Li",
     project: "stitch",
+    // The largest row of the PR description's table: Rcpp_get_hap_info_from_vcf
+    // on a 200-sample phased reference VCF, median of 3 runs, Apple M-series.
+    benchmark: {
+      task: "Reading a reference haplotype panel",
+      size: "80,000 sites",
+      beforeSeconds: 31.966,
+      afterSeconds: 0.347,
+    },
   },
   {
     repository: "AI-sandbox/ADAMIXTURE",
@@ -404,7 +427,24 @@ export const mergedPullRequests: MergedPullRequest[] = [
   },
 ];
 
+/** The first note leads the section, set large (`splitLeadNote`). */
 export const maintainerNotes: MaintainerNote[] = [
+  {
+    quote: "This is a complicated feature; I'm surprised we had the tools to implement this in so few lines.",
+    author: 'Alonely0',
+    repository: 'uutils/awk',
+    number: 240,
+    context: 'for-in loops in the awk interpreter',
+    url: 'https://github.com/uutils/awk/pull/240#pullrequestreview-6387612929',
+  },
+  {
+    quote: "that's exactly my kind of hacky.",
+    author: 'Alonely0',
+    repository: 'uutils/awk',
+    number: 236,
+    context: 'Range patterns in the awk interpreter, run from start through end',
+    url: 'https://github.com/uutils/awk/pull/236#pullrequestreview-6350144196',
+  },
   {
     quote: 'This is a nice PR with clear changes. We missed this default quadratic behaviour of Rcpp vectors.',
     author: 'Zilong-Li',
@@ -420,14 +460,6 @@ export const maintainerNotes: MaintainerNote[] = [
     number: 16,
     context: 'Projection fitted allele frequencies in the wrong orientation',
     url: 'https://github.com/AI-sandbox/ADAMIXTURE/pull/16#issuecomment-7765309727',
-  },
-  {
-    quote: "This is a complicated feature; I'm surprised we had the tools to implement this in so few lines.",
-    author: 'Alonely0',
-    repository: 'uutils/awk',
-    number: 240,
-    context: 'for-in loops in the awk interpreter',
-    url: 'https://github.com/uutils/awk/pull/240#pullrequestreview-6387612929',
   },
   {
     quote: "Looks good to me, thanks, I'm happy to see this merged in.",

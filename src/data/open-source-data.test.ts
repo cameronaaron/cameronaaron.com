@@ -53,6 +53,18 @@ describe('open-source data', () => {
     expect(new Set(maintainerNotes.map((note) => note.url)).size).toBe(maintainerNotes.length);
   });
 
+  it('quotes a timing only as a real before-and-after improvement', () => {
+    const timed = mergedPullRequests.filter((pr) => pr.benchmark);
+    expect(timed.length).toBeGreaterThan(0);
+    for (const pr of timed) {
+      const { beforeSeconds, afterSeconds, task, size } = pr.benchmark!;
+      expect(afterSeconds, `${pr.repository}#${pr.number}`).toBeGreaterThan(0);
+      expect(beforeSeconds, `${pr.repository}#${pr.number}`).toBeGreaterThan(afterSeconds);
+      expect(task.trim()).not.toBe('');
+      expect(size.trim()).not.toBe('');
+    }
+  });
+
   it('quotes people, not review bots', () => {
     for (const note of maintainerNotes) expect(note.author).not.toMatch(/copilot|greptile|codex|\[bot\]|github-actions/i);
   });

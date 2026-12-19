@@ -142,6 +142,9 @@ describe('design-token-contract — the palette keeps WCAG AA contrast', () => {
     ['primary-foreground', 'primary'],
     ['secondary-foreground', 'secondary'],
     ['accent-foreground', 'accent'],
+    ['merged', 'background'],
+    ['merged', 'surface'],
+    ['merged-foreground', 'merged'],
   ])('%s on %s is at least 4.5:1', (text, surface) => {
     expect(contrast(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
   });
@@ -155,7 +158,7 @@ describe('design-token-contract — the palette keeps WCAG AA contrast', () => {
   // pair the way the browser does, over the page background (the darker of
   // the two papers, so the worse case), for every class string in the source.
   const STATE = '(?:hover|focus|focus-visible|active|group-hover):';
-  const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'primary-foreground', 'secondary', 'success', 'warning', 'danger', 'accent-foreground', 'secondary-foreground'];
+  const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'primary-foreground', 'secondary', 'success', 'warning', 'danger', 'accent-foreground', 'secondary-foreground', 'merged', 'merged-foreground'];
   const FILL_TOKENS = [...TEXT_TOKENS, 'surface', 'background', 'muted', 'accent'];
   const rgb = (hex: string) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
   const toHex = (channels: number[]) => `#${channels.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;

@@ -3,18 +3,69 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import OpenSource from './OpenSource';
 import { maintainerNotes, mergedPullRequests, upstreamProjects } from '@/data/openSource';
-import { summarizeContributions } from './open-source/open-source-logic';
+import {
+  formatSeconds,
+  formatSpeedup,
+  groupPullRequestsByProject,
+  headlineBenchmark,
+  projectAnchor,
+  projectWall,
+  summarizeContributions,
+} from './open-source/open-source-logic';
 
 describe('OpenSource section', () => {
-  it('is a labelled section with the counts derived from the data', () => {
+  it('is a labelled section whose totals line is derived from the data', () => {
     render(<OpenSource />);
     const section = screen.getByRole('region', { name: 'Merged Upstream' });
     const summary = summarizeContributions(mergedPullRequests);
-    const stat = (label: string) => within(section).getByText(label).nextElementSibling?.textContent;
-    expect(stat('Pull requests merged')).toBe(String(summary.pullRequests));
-    expect(stat('Projects')).toBe(String(summary.projects));
-    expect(stat('Lines added')).toBe(`+${summary.additions.toLocaleString('en-US')}`);
-    expect(stat('Lines removed')).toBe(`−${summary.deletions.toLocaleString('en-US')}`);
+    const totals = within(section).getByText(/pull requests merged into/);
+    expect(totals.textContent).toBe(
+      `${summary.pullRequests} pull requests merged into ${summary.projects} projects · ` +
+        `+${summary.additions.toLocaleString('en-US')} −${summary.deletions.toLocaleString('en-US')} lines`,
+    );
+  });
+
+  it('leads with the first maintainer note, set larger than the rest', () => {
+    const { container } = render(<OpenSource />);
+    const quotes = container.querySelectorAll('blockquote');
+    expect(quotes).toHaveLength(maintainerNotes.length);
+    expect(quotes[0].textContent).toBe(maintainerNotes[0].quote);
+    expect(quotes[0].className).toContain('md:text-5xl');
+    for (const quote of Array.from(quotes).slice(1)) expect(quote.className).not.toContain('md:text-5xl');
+  });
+
+  it('calls out the largest measured speed-up, computed from its timing', () => {
+    render(<OpenSource />);
+    const headline = headlineBenchmark(mergedPullRequests)!;
+    expect(screen.getByText(formatSpeedup(headline.factor))).toBeTruthy();
+    expect(formatSpeedup(headline.factor)).toBe('92×');
+    expect(
+      screen.getByText(
+        `${headline.benchmark.size}: ${formatSeconds(headline.benchmark.beforeSeconds)} before, ${formatSeconds(headline.benchmark.afterSeconds)} after, timed in the pull request`,
+      ),
+    ).toBeTruthy();
+    const link = screen.getByRole('link', { name: new RegExp(`^${headline.pullRequest.repository} #${headline.pullRequest.number}:`) });
+    expect(link.getAttribute('href')).toBe(headline.pullRequest.url);
+  });
+
+  it('names every project on the wall, most merged first, each linking to its own card', () => {
+    const { container } = render(<OpenSource />);
+    const wall = projectWall(groupPullRequestsByProject(upstreamProjects, mergedPullRequests));
+    const wallLinks = within(screen.getByRole('heading', { name: 'Merged into' }).parentElement!).getAllByRole('link');
+    expect(wallLinks.map((link) => link.getAttribute('href'))).toEqual(wall.map((entry) => `#${projectAnchor(entry.id)}`));
+    for (const entry of wall) {
+      expect(container.querySelector(`#${projectAnchor(entry.id)}`)?.tagName).toBe('ARTICLE');
+    }
+    expect(wallLinks[0].getAttribute('aria-label')).toBe(`${wall[0].name}, ${wall[0].count} merged pull requests`);
+  });
+
+  it('marks every pull request merged and draws a diff bar for each', () => {
+    const { container } = render(<OpenSource />);
+    expect(screen.getAllByText('Merged')).toHaveLength(mergedPullRequests.length);
+    expect(container.querySelectorAll('.bg-merged.text-merged-foreground')).toHaveLength(mergedPullRequests.length);
+    const bars = container.querySelectorAll('.bg-success[style]');
+    expect(bars).toHaveLength(mergedPullRequests.length);
+    for (const bar of Array.from(bars)) expect((bar as HTMLElement).style.width).toMatch(/^\d+(\.\d)?%$/);
   });
 
   it('describes the merge calendar in words for screen readers', () => {
@@ -55,7 +106,7 @@ describe('OpenSource section', () => {
   it('reacts in CSS, with the highlighter on its links', () => {
     const { container } = render(<OpenSource />);
     expect(container.querySelectorAll('a .mark-link').length).toBe(
-      mergedPullRequests.filter((pr) => pr.url).length + maintainerNotes.length,
+      mergedPullRequests.filter((pr) => pr.url).length + maintainerNotes.length + upstreamProjects.length + 1,
     );
   });
 });

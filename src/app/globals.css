@@ -27,6 +27,11 @@
   --color-success: #0b7a52;
   --color-warning: #8a5a00;
   --color-danger: #b3261e;
+
+  /* GitHub's "merged" purple, drawn only on a merged pull request's badge,
+     so the state reads the way it does on GitHub. White on it is 5.05:1. */
+  --color-merged: #8250df;
+  --color-merged-foreground: #ffffff;
 }
 
 @layer base {
