@@ -167,13 +167,12 @@ export default function OpenSource() {
           <ul className="mt-4 flex flex-wrap items-baseline gap-x-8 gap-y-3">
             {wall.map((entry) => (
               <li key={entry.id}>
-                <a
-                  href={`#${projectAnchor(entry.id)}`}
-                  className={`font-display leading-none text-foreground ${WALL_SIZE_CLASS[entry.size]}`}
-                  aria-label={`${entry.name}, ${pluralize(entry.count, 'merged pull request')}`}
-                >
+                <a href={`#${projectAnchor(entry.id)}`} className={`font-display leading-none text-foreground ${WALL_SIZE_CLASS[entry.size]}`}>
                   <span className="mark-link">{entry.name}</span>
+                  {/* The name a screen reader hears starts with the visible text ("uutils, 7 merged"), as WCAG 2.5.3 asks. */}
+                  <span className="sr-only">, </span>
                   <span className="ml-1 align-super font-data text-sm text-muted-foreground">{entry.count}</span>
+                  <span className="sr-only"> merged</span>
                 </a>
               </li>
             ))}

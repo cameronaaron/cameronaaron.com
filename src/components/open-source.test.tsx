@@ -56,7 +56,9 @@ describe('OpenSource section', () => {
     for (const entry of wall) {
       expect(container.querySelector(`#${projectAnchor(entry.id)}`)?.tagName).toBe('ARTICLE');
     }
-    expect(wallLinks[0].getAttribute('aria-label')).toBe(`${wall[0].name}, ${wall[0].count} merged pull requests`);
+    // The accessible name is the visible text plus words for the count, never a label that hides it (axe: label-content-name-mismatch).
+    expect(wallLinks[0].hasAttribute('aria-label')).toBe(false);
+    expect(wallLinks[0].textContent).toBe(`${wall[0].name}, ${wall[0].count} merged`);
   });
 
   it('marks every pull request merged and draws a diff bar for each', () => {
