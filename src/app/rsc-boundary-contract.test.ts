@@ -34,6 +34,8 @@ const SERVER_COMPONENTS = [
   'src/components/Footer.tsx',
   'src/components/Certifications.tsx',
   'src/components/SelectedWork.tsx',
+  // 2026-12: the merged-upstream section is computed at build and reacts in CSS.
+  'src/components/OpenSource.tsx',
   // 2026-11 redesign: the hero, the section headers, the section wrapper, the
   // contact section and the overlay wrapper all stopped needing the client.
   'src/components/Hero.tsx',

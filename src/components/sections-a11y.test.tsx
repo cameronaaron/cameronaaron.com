@@ -7,6 +7,7 @@ import Contact from '@/components/Contact';
 import Education from '@/components/Education';
 import Experience from '@/components/Experience';
 import Hero from '@/components/Hero';
+import OpenSource from '@/components/OpenSource';
 import Projects from '@/components/Projects';
 import Skills from '@/components/Skills';
 import Testimonials from '@/components/Testimonials';
@@ -18,6 +19,7 @@ const SECTION_FIXTURES = [
   { name: 'Experience', expectedIds: ['experience'], Component: Experience },
   { name: 'Education', expectedIds: ['education'], Component: Education },
   { name: 'Projects', expectedIds: ['projects'], Component: Projects },
+  { name: 'OpenSource', expectedIds: ['open-source'], Component: OpenSource },
   { name: 'Skills', expectedIds: ['skills'], Component: Skills },
   { name: 'Testimonials', expectedIds: ['testimonials'], Component: Testimonials },
   { name: 'Contact', expectedIds: ['contact'], Component: Contact },

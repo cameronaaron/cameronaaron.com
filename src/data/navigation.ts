@@ -9,6 +9,7 @@ export const navItems: NavItem[] = [
   { name: "Experience", href: "#experience" },
   { name: "Education", href: "#education" },
   { name: "Publications", href: "#projects" },
+  { name: "Open Source", href: "#open-source" },
   { name: "Skills", href: "#skills" },
   { name: "Testimonials", href: "#testimonials" },
   { name: "Contact", href: "#contact" },

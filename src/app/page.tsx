@@ -13,6 +13,7 @@ import Certifications from '@/components/Certifications';
 import Experience from '@/components/Experience';
 import Education from '@/components/Education';
 import Projects from '@/components/Projects';
+import OpenSource from '@/components/OpenSource';
 import Skills from '@/components/Skills';
 import Testimonials from '@/components/Testimonials';
 import Contact from '@/components/Contact';
@@ -58,12 +59,15 @@ export default function Home() {
           <Projects />
         </SectionReveal>
         <SectionReveal index={5}>
-          <Skills />
+          <OpenSource />
         </SectionReveal>
         <SectionReveal index={6}>
-          <Testimonials />
+          <Skills />
         </SectionReveal>
         <SectionReveal index={7}>
+          <Testimonials />
+        </SectionReveal>
+        <SectionReveal index={8}>
           <Contact />
         </SectionReveal>
       </main>

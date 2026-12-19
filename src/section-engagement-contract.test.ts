@@ -43,6 +43,7 @@ const SECTIONS: Record<string, string> = {
   Experience: 'experience',
   Education: 'education',
   Projects: 'projects',
+  OpenSource: 'open-source',
   Skills: 'skills',
   Testimonials: 'testimonials',
   Contact: 'contact',
