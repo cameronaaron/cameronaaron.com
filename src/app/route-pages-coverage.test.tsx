@@ -8,6 +8,7 @@ import CredentialsPage, { dynamic as credentialsDynamic, metadata as credentials
 import InternetPage, { dynamic as internetDynamic, metadata as internetMetadata } from './internet/page';
 
 import { capstone } from '@/data/capstone';
+import { academicVerificationResources, additionalCredentials } from '@/data/additionalCredentials';
 
 describe('route pages coverage hardening', () => {
   it('covers capstone page exports, rendering, and schema output', () => {
@@ -44,7 +45,13 @@ describe('route pages coverage hardening', () => {
     // Each link says what it opens: a record, a public search, or only the issuer's site.
     expect(screen.getAllByRole('link', { name: /^Verify credential: / }).length).toBeGreaterThan(1);
     expect(screen.getAllByRole('link', { name: /^Look up credential: Connecticut College/ })).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: /^Issuer website: / })).toHaveLength(4);
+    // One issuer link per record that has no public record or lookup, derived
+    // from the data so adding a credential never means editing a number here.
+    const issuerOnly = [...additionalCredentials, ...academicVerificationResources].filter(
+      (record) => record.verification === 'issuer',
+    ).length;
+    expect(issuerOnly).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^Issuer website: / })).toHaveLength(issuerOnly);
     // No made-up identifiers: those four carry no ID at all.
     expect(container.textContent).not.toMatch(/KULTURECITY-|Suite-of-Tools-Level/);
 

@@ -112,12 +112,12 @@ export const certifications: Certification[] = [
 export const inProgressCertifications: InProgressCertification[] = [
   {
     name: "Certified EKG Technician (CET) - NHA",
-    expectedCompletion: "After the NHA exam (EKG Technician training completed Jun 2026, LA Mission College)",
+    expectedCompletion: "NHA exam: date not set (EKG Technician certificate awarded Jun 2026, LA Mission College)",
     status: "In Progress",
   },
   {
-    name: "Certified Phlebotomist",
-    expectedCompletion: "Date not yet set",
+    name: "Phlebotomy Technician",
+    expectedCompletion: "Spring 2027, Phlebotomy Technician program at LA City College",
     status: "In Progress",
   },
 ];
