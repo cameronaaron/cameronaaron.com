@@ -41,6 +41,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { BROWSER_USER_AGENT } from './browser-user-agent.mjs';
 import { SOFT_NOT_FOUND_SIGNATURES, detectSoftNotFound } from './soft-not-found.mjs';
 
 function hasSoftNotFoundSignature(hostname) {
@@ -55,8 +56,6 @@ const DATA_DIR = join(ROOT, 'src', 'data');
 const LEDGER_PATH = join(import.meta.dirname, 'external-links-ledger.json');
 
 const URL_PATTERN = /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/g;
-const USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 
 /** Hosts known to block scripted requests even when the page is genuinely
  *  live — a non-200 here is 'blocked', not 'dead'. */
@@ -77,6 +76,8 @@ const TRANSPORT_ERROR_CODES = [
   'EPROTO',
   'ECONNRESET',
 ];
+
+const RATE_LIMITED = 429;
 
 function isTransportInterference(error) {
   const code = error?.cause?.code ?? error?.code ?? '';
@@ -114,9 +115,13 @@ function extractExternalUrls() {
   return urls;
 }
 
+function isBotBlockingHost(hostname) {
+  return BOT_BLOCKING_HOSTS.some((host) => hostname.endsWith(host));
+}
+
 function classify(status, hostname) {
   if (status >= 200 && status < 400) return 'live';
-  if (BOT_BLOCKING_HOSTS.some((host) => hostname.endsWith(host))) return 'blocked';
+  if (isBotBlockingHost(hostname)) return 'blocked';
   return 'dead';
 }
 
@@ -132,7 +137,7 @@ async function checkUrl(url, { retries = 2, timeoutMs = 15_000 } = {}) {
         method: 'GET',
         redirect: 'follow',
         signal: controller.signal,
-        headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,*/*' },
+        headers: { 'User-Agent': BROWSER_USER_AGENT, Accept: 'text/html,*/*' },
       });
       clearTimeout(timer);
       // Classify by the FINAL (post-redirect) hostname — doi.org redirects
@@ -140,6 +145,15 @@ async function checkUrl(url, { retries = 2, timeoutMs = 15_000 } = {}) {
       // checking the original host would misclassify a live, redirecting
       // DOI as dead.
       const finalHostname = new URL(response.url || url).hostname;
+      // 429 is the host asking this client to slow down, not saying the page
+      // is gone (the Wayback Machine answers it to a third check within an
+      // hour). Recorded like a transport interference: 'unverifiable' if it
+      // was reachable before, with its old lastChecked kept.
+      if (response.status === RATE_LIMITED && !isBotBlockingHost(finalHostname)) {
+        lastError = 'HTTP 429 rate limited';
+        lastWasInterference = true;
+        break; // retrying at once would only ask again too soon
+      }
       // A 200 can still be a not-found page (soft-not-found.mjs). Only
       // hosts with a measured signature pay for reading the body.
       const softNotFound =

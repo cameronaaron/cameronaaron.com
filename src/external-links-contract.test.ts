@@ -204,3 +204,46 @@ describe('external-links-contract — a 200 is not proof a page exists (soft 404
     expect(checker).toMatch(/detectSoftNotFound\(finalHostname, await response\.text\(\)\)/);
   });
 });
+
+/**
+ * A networked check that sends a stale browser User-Agent gets refused by
+ * WAFs and reports a live site dead: check-external-links.mjs sent Chrome
+ * 126 and recorded three live sites dead on 2026-12-18, while two other
+ * scripts carried their own, different copies. Every script now imports
+ * the one string in browser-user-agent.mjs, kept at a current Chrome.
+ */
+describe('networked checks send one, current, browser User-Agent', () => {
+  const SCRIPTS_DIR = join(ROOT, 'scripts');
+  const SHARED = join(SCRIPTS_DIR, 'checks', 'browser-user-agent.mjs');
+  const INLINE_CHROME_UA = /Chrome\/\d{2,3}\.\d/;
+
+  function listScripts(dir: string): string[] {
+    const files: string[] = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...listScripts(full));
+      else if (/\.(mjs|js|cjs|ts)$/.test(entry.name)) files.push(full);
+    }
+    return files;
+  }
+
+  it('no script writes its own Chrome User-Agent', () => {
+    const offenders = listScripts(SCRIPTS_DIR).filter(
+      (file) => file !== SHARED && INLINE_CHROME_UA.test(readFileSync(file, 'utf8')),
+    );
+    expect(offenders.map((file) => file.replace(`${ROOT}/`, ''))).toEqual([]);
+  });
+
+  it('the shared User-Agent names a Chrome release no older than 143', () => {
+    const shared = readFileSync(SHARED, 'utf8');
+    const major = Number(/Chrome\/(\d+)\./.exec(shared)?.[1]);
+    expect(major).toBeGreaterThanOrEqual(143);
+  });
+
+  it('the link checker treats a 429 as unverifiable, never dead, except on bot-blocking hosts', () => {
+    const checker = readFileSync(join(SCRIPTS_DIR, 'checks', 'check-external-links.mjs'), 'utf8');
+    expect(checker).toMatch(/import \{ BROWSER_USER_AGENT \} from '\.\/browser-user-agent\.mjs'/);
+    expect(checker).toMatch(/response\.status === RATE_LIMITED && !isBotBlockingHost\(finalHostname\)/);
+    expect(checker).toMatch(/const RATE_LIMITED = 429;/);
+  });
+});

@@ -26,6 +26,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { policyProblems } from '../generate/generate-content-security-policy.mjs';
+import { BROWSER_USER_AGENT } from './browser-user-agent.mjs';
 
 const SCRIPT_ELEMENT = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi;
 const EDGE_BOOTSTRAP_MARK = 'window.__CF$cv$params=';
@@ -57,8 +58,7 @@ async function fetchText(url) {
   // A plain browser User-Agent: the zone answers a bare client with a challenge.
   const response = await fetch(url, {
     headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+      'User-Agent': BROWSER_USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
   });

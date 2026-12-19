@@ -17,12 +17,12 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { BROWSER_USER_AGENT } from './browser-user-agent.mjs';
 import { evidenceFor, recordLinks } from './credential-link-records.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LEDGER = join(import.meta.dirname, 'credential-links-ledger.json');
-const USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const USER_AGENT = BROWSER_USER_AGENT;
 
 const { certifications } = await import(join(ROOT, 'src/data/certifications.ts'));
 const { additionalCredentials, academicVerificationResources } = await import(join(ROOT, 'src/data/additionalCredentials.ts'));
