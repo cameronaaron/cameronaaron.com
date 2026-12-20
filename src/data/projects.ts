@@ -38,6 +38,13 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    title: "Tantalum: A Hardened Browser for macOS",
+    description: "A macOS port of Trivalent, secureblue's hardened Chromium for Linux, which carries patches from GrapheneOS's Vanadium. Tantalum applies both patch series with exact context and adds 69 macOS patches of its own, then builds Chromium with stronger compiler protections, Apple's hardened runtime, per-process entitlements and, where the hardware has it, Enhanced Security. It sends no telemetry and runs no Google service without an account: component updates carry security data only, through Vanadium's proxies. Its build, packaging and settings tools are Rust that forbids unsafe code, and each release's checksum list is signed twice, with ML-DSA-87 and SLH-DSA, so the app installs an update only when both post-quantum signatures check out. An early test build for Apple-silicon Macs, not endorsed by either upstream project.",
+    tags: ["Chromium", "Rust", "macOS", "Browser Security"],
+    period: "Dec 2026",
+    ...repositoryFields('cameronaaron/Tantalum'),
+  },
+  {
     title: "dog-breed: Breed Ancestry from a Dog's DNA",
     description: "One command takes whatever a dog's DNA comes as (an Embark download, a chip file, a VCF, or raw sequencing reads, on either dog genome build) and estimates its breed mix against a reference panel of 3,008 dogs from 250 breeds, plus wolves. The estimator is exact maximum likelihood (mixSQP), chosen after ADMIXTURE stalled at 248 breeds and ADAMIXTURE read its frequency file in the opposite allele orientation. On another lab's dogs that never touched the panel, 672 of 715 purebreds came back at least 90% their own breed (breeds the panel cannot tell apart pooled). From 0.5x saliva reads of one real dog it answered in 11 minutes: bichon frise 41%, toy and miniature poodle 43%, against Darwin's Ark's own call of poodle 42%, bichon frise 34%. The work sent fixes upstream to STITCH, ADAMIXTURE and SparsePainter.",
     tags: ["Python", "Population Genetics", "Bioinformatics", "Statistics"],

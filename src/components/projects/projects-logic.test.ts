@@ -24,9 +24,10 @@ describe('projects logic', () => {
     expect(playableProjects[1]?.title).toContain('thehellisthis.com');
     expect(playableProjects[2]?.title).toContain('The Room Remembers You');
     // Projects without a demo: ongoing admit (Oct 2026 - Present) leads,
-    // then the Dec 2026 dog-breed work.
+    // then the Dec 2026 work in source order: Tantalum, then dog-breed.
     expect(otherProjects[0]?.title).toContain('admit');
-    expect(otherProjects[1]?.title).toContain('dog-breed');
+    expect(otherProjects[1]?.title).toContain('Tantalum');
+    expect(otherProjects[2]?.title).toContain('dog-breed');
   });
 
   it('actually reorders featured projects by period, not by input order', () => {
