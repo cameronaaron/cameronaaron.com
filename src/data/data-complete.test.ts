@@ -156,6 +156,18 @@ describe('data module coverage', () => {
     expect(laccdSciencePrerequisites.find((c) => c.course === 'CHEM 051')?.posted).toBe(false);
   });
 
+  it('records the Spring 2027 RBT program acceptance as not yet started', () => {
+    // Acceptance letter from LACC's RBT program, Dec 2026: the morning cohort,
+    // five courses of 24 + 45 + 24 + 18 + 36 hours, Feb 8 to May 30, 2027.
+    const rbt = inProgressCertifications.find((c) => c.name.includes('Registered Behavior Technician'));
+    expect(rbt?.status).toMatch(/^Accepted/);
+    expect(rbt?.expectedCompletion).toMatch(/^May 2027/);
+    const laccd = educationItems.find((item) => item.institution.includes('Los Angeles Community College District'));
+    const line = laccd?.details.find((d) => d.includes('Registered Behavior Technician'));
+    expect(line).toContain('147 hours');
+    expect(line).toMatch(/^Accepted/);
+  });
+
   it('lists enrolled Winter and Spring 2027 courses as not yet graded', () => {
     for (const code of ['ENGL C1001', 'COMM 151', 'NRS-HCA 400', 'CHEM 101']) {
       const course = prerequisiteCourses.find((c) => c.course.includes(code));

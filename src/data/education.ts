@@ -63,6 +63,7 @@ export const educationItems: EducationItem[] = [
       "Summer 2026: 4.0 GPA — STAT 101 Statistics for the Social Sciences (A), POL SCI 019 Women in Politics (A)",
       "Certificates of Completion: Certified Nursing Assistant (CNA) & Community Health Worker (CHW) — Dec 2025; Electrocardiography (EKG) Technician — Jun 2026",
       "Non-credit completions: Behavioral Tech Prep, Hardware & OS Networking, Digital Board Operations; enrolled Winter 2027: Autism Services Aide, IHSS Care for People with Dementia, Behavior Tech Test Prep",
+      "Accepted, Spring 2027: LA City College's Registered Behavior Technician (RBT) program, five in-person noncredit courses (147 hours, Feb 8 – May 30, 2027) leading to the RBT 40-Hour Training Certificate",
     ],
     verificationLinks: [
       {
