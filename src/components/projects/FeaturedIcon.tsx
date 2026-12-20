@@ -17,12 +17,8 @@ export default function FeaturedIcon({ variant }: FeaturedIconProps) {
   if (variant === 'science') {
     return (
       <svg viewBox="0 0 24 24" className="h-14 w-14 text-success" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5c-2.8 1.6-4 4.4-4 7 0 2.6 1.2 5.4 4 7" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15 5c2.8 1.6 4 4.4 4 7 0 2.6-1.2 5.4-4 7" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 8h8M8 12h8M8 16h8" />
-        <circle cx="12" cy="8" r="1" fill="currentColor" />
-        <circle cx="12" cy="12" r="1" fill="currentColor" />
-        <circle cx="12" cy="16" r="1" fill="currentColor" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5c-2.8 1.6-4 4.4-4 7 0 2.6 1.2 5.4 4 7M15 5c2.8 1.6 4 4.4 4 7 0 2.6-1.2 5.4-4 7M8 8h8M8 12h8M8 16h8" />
+        <path fill="currentColor" d="M11 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0ZM11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0ZM11 16a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z" />
       </svg>
     );
   }

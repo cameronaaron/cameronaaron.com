@@ -65,8 +65,7 @@ export default function ProjectCard({ project, index }: ProjectCardProps) {
             </svg>
           ) : (
             <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="11" width="14" height="10" rx="2" strokeWidth={2} />
-              <path strokeLinecap="round" strokeWidth={2} d="M8 11V7a4 4 0 018 0v4" />
+              <path strokeLinecap="round" strokeWidth={2} d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2ZM8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
           )}
         </div>
