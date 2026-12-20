@@ -123,7 +123,7 @@ export const inProgressCertifications: InProgressCertification[] = [
   {
     name: "Registered Behavior Technician (RBT) 40-Hour Training Certificate",
     expectedCompletion:
-      "May 2027, LA City College's noncredit RBT program: five in-person courses, Feb 8 – May 30, 2027, meeting the BACB's 40-hour training requirement",
+      "May 2027, LA City College's noncredit RBT program: five in-person courses in Winter and Spring 2027, meeting the BACB's 40-hour training requirement",
     status: "Accepted, Spring 2027 cohort",
   },
 ];
