@@ -1,5 +1,12 @@
 import { sortByDateDesc } from '@/data/dateOrdering';
-import type { EducationItem, EducationVerificationLink, HonorItem, PrerequisiteCourse } from '@/data/education';
+import type {
+  EducationItem,
+  EducationVerificationLink,
+  GradedCourse,
+  HonorItem,
+  LetterGrade,
+  PrerequisiteCourse,
+} from '@/data/education';
 
 const NON_FINALIZED_STATUS_TOKENS = [
   'in progress',
@@ -150,4 +157,38 @@ export function buildEducationCollections(
     sortedPrerequisiteCourses,
     prerequisiteProgress: calculatePrerequisiteProgress(sortedPrerequisiteCourses),
   };
+}
+
+/** Grade points per unit on LACCD's scale, which has no plus or minus. */
+export const GRADE_POINTS: Record<LetterGrade, number> = { A: 4, B: 3, C: 2, D: 1, F: 0 };
+
+export interface GpaFigure {
+  units: number;
+  points: number;
+  /** Units-weighted GPA, to `decimals` places. */
+  gpa: string;
+  /** True when any course counted has a grade that has not posted yet. */
+  includesPending: boolean;
+}
+
+/**
+ * A GPA derived from its courses, optionally on top of a record's already
+ * posted totals, so the printed figure can never drift from what it sums.
+ * `decimals` follows the source being matched: LACCD prints three places.
+ */
+export function calculateGpa(
+  courses: GradedCourse[],
+  decimals: number,
+  base: { gradedUnits: number; gradePoints: number } = { gradedUnits: 0, gradePoints: 0 },
+): GpaFigure {
+  let units = base.gradedUnits;
+  let points = base.gradePoints;
+  let includesPending = false;
+  for (const course of courses) {
+    units += course.units;
+    points += GRADE_POINTS[course.grade] * course.units;
+    if (!course.posted) includesPending = true;
+  }
+  const gpa = units === 0 ? '—' : (points / units).toFixed(decimals);
+  return { units, points, gpa, includesPending };
 }

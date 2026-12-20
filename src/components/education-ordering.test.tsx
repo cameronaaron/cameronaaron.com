@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { educationItems, honorsAndAffiliations, prerequisiteCourses } from '@/data/education';
+import { degreePetitions, educationItems, honorsAndAffiliations, prerequisiteCourses } from '@/data/education';
 import { buildEducationCollections, foldEducationDetails } from '@/components/education/education-logic';
 
 import Education from './Education';
@@ -102,5 +102,28 @@ describe('education ordering contract', () => {
     for (const row of completedRows) {
       expect(row.querySelector('.animate-ping')).toBeNull();
     }
+  });
+
+  it('pulses a prerequisite whose final is graded but whose grade has not posted', () => {
+    const { container } = render(<Education />);
+    const rows = Array.from(container.querySelectorAll('[data-testid^="prereq-row-"]'));
+    const pendingRows = rows.filter((row) => /pending/i.test(row.getAttribute('data-status') ?? ''));
+
+    expect(pendingRows.length).toBeGreaterThan(0);
+    for (const row of pendingRows) {
+      expect(row.querySelector('.animate-ping')).not.toBeNull();
+    }
+  });
+
+  it('tags every petition, and every GPA that counts an unposted grade, as Pending', () => {
+    const { getByTestId } = render(<Education />);
+    const petitions = getByTestId('degree-petitions').querySelectorAll('li');
+    expect(petitions.length).toBe(degreePetitions.length);
+    for (const petition of petitions) {
+      expect(petition.textContent).toMatch(/^Pending/);
+    }
+
+    const figures = Array.from(getByTestId('laccd-gpa').querySelectorAll('dd')).map((dd) => dd.textContent);
+    expect(figures).toEqual(['Pending4.00', 'Pending3.804', '3.756']);
   });
 });

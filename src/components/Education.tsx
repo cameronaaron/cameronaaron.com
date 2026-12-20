@@ -1,7 +1,16 @@
 import SectionHeader from '@/components/ui/SectionHeader';
-import { educationItems, prerequisiteCourses, honorsAndAffiliations } from '@/data/education';
+import {
+  educationItems,
+  prerequisiteCourses,
+  honorsAndAffiliations,
+  degreePetitions,
+  gradedFinalsAwaitingPosting,
+  laccdPostedRecord,
+  laccdSciencePrerequisites,
+} from '@/data/education';
 import {
   buildEducationCollections,
+  calculateGpa,
   foldEducationDetails,
   formatGradeDisplay,
 } from '@/components/education/education-logic';
@@ -15,18 +24,30 @@ import {
 // off-screen paint, and the collections are sorted once here at BUILD time
 // (previously a client-side memoized call — pointless for static data that
 // never changes between renders). §5 render-path law.
+// The bullet is a ::before, not a span: one element per line instead of
+// three, which keeps the home page under its DOM ceiling.
 function EducationDetail({ detail }: { detail: string }) {
   return (
-    <li className="text-muted-foreground text-sm flex gap-2">
-      <span className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-foreground/30" aria-hidden="true" />
-      <span>{detail}</span>
+    <li className="text-muted-foreground text-sm flex gap-2 before:mt-[0.6em] before:h-1 before:w-1 before:shrink-0 before:rounded-full before:bg-foreground/30 before:content-['']">
+      {detail}
     </li>
+  );
+}
+
+/** The visible mark on anything not yet official: a grade not posted, a petition not awarded. */
+function PendingTag() {
+  return (
+    <span className="mr-2 inline-flex rounded-full bg-primary/10 px-2 py-0.5 align-middle text-xs font-semibold text-primary">
+      Pending
+    </span>
   );
 }
 
 export default function Education() {
   const { sortedEducationItems, sortedHonorsAndAffiliations, sortedPrerequisiteCourses, prerequisiteProgress } =
     buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
+  const projectedGpa = calculateGpa(gradedFinalsAwaitingPosting, 3, laccdPostedRecord);
+  const scienceGpa = calculateGpa(laccdSciencePrerequisites, 2);
 
   return (
     <section id="education" className="py-20 md:py-28 relative" aria-labelledby="education-heading">
@@ -109,6 +130,54 @@ export default function Education() {
             </article>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+          <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="laccd-gpa">
+            <h3 className="text-3xl font-medium text-foreground mb-5 font-display">GPA at LACCD</h3>
+            <dl className="space-y-4">
+              <div>
+                <dt className="text-sm text-muted-foreground">
+                  Science prerequisites: anatomy, physiology, microbiology and chemistry (CHEM 051), {scienceGpa.units} units
+                </dt>
+                <dd className="font-data text-3xl text-foreground">
+                  {scienceGpa.includesPending ? <PendingTag /> : null}
+                  {scienceGpa.gpa}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">
+                  Cumulative with Fall 2026&apos;s graded finals, {projectedGpa.units} units
+                </dt>
+                <dd className="font-data text-3xl text-foreground">
+                  {projectedGpa.includesPending ? <PendingTag /> : null}
+                  {projectedGpa.gpa}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">
+                  Cumulative as posted on the LACCD record, {laccdPostedRecord.gradedUnits} units
+                </dt>
+                <dd className="font-data text-3xl text-foreground">{laccdPostedRecord.gpa}</dd>
+              </div>
+            </dl>
+            <p className="mt-5 text-sm text-muted-foreground">
+              Pending counts a grade that is final in iLearn but not yet on the transcript.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="degree-petitions">
+            <h3 className="text-3xl font-medium text-foreground mb-5 font-display">Degree and certificate petitions</h3>
+            <ul className="space-y-3">
+              {degreePetitions.map((petition) => (
+                <li key={petition.awards} className="text-sm text-muted-foreground">
+                  <PendingTag />
+                  {petition.awards}, {petition.college}, {petition.term}
+                  {petition.note ? `: ${petition.note}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div

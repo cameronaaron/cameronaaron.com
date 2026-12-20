@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { certifications, inProgressCertifications } from './certifications';
 import { socialPlatforms } from './contact';
-import { educationItems, honorsAndAffiliations, prerequisiteCourses } from './education';
+import {
+  degreePetitions,
+  educationItems,
+  gradedFinalsAwaitingPosting,
+  honorsAndAffiliations,
+  laccdPostedRecord,
+  laccdSciencePrerequisites,
+  prerequisiteCourses,
+} from './education';
 import { experiences } from './experience';
 import { projects } from './projects';
 import { skills } from './skills';
@@ -106,22 +114,46 @@ describe('data module coverage', () => {
     expect(awarded).toContain('Social and Behavioral Sciences');
     expect(awarded).not.toMatch(/pending|petitioned/i);
 
+    // Petitioned awards live in degreePetitions, every one rendered with a
+    // Pending tag (education-ordering.test.tsx), and none is a posted award.
+    for (const petition of degreePetitions) {
+      expect(petition.awards).not.toMatch(/Natural and Applied|Social and Behavioral Sciences/);
+    }
+
     // Pre-Allied Health: the LACC evaluator ruled it needs CHEM 060 or
     // CHEM 101. CHEM 051 does not complete it (the site said so until
     // 2026-12-18); it completes WLAC's A.S. Health Science instead.
-    const preAllied = laccd?.details.find((d) => d.includes('Pre-Allied Health'));
-    expect(preAllied).toMatch(/petitioned/);
-    expect(preAllied).toContain('CHEM 101');
-    expect(preAllied).not.toContain('CHEM 051');
-    const healthScience = laccd?.details.find((d) => d.includes('A.S. Health Science'));
-    expect(healthScience).toMatch(/pending evaluation/);
-    expect(healthScience).toContain('CHEM 051');
+    const preAllied = degreePetitions.find((p) => p.awards.includes('Pre-Allied Health'));
+    expect(preAllied?.note).toContain('CHEM 101');
+    expect(preAllied?.note).not.toContain('CHEM 051');
+    const healthScience = degreePetitions.find((p) => p.awards.includes('A.S. Health Science'));
+    expect(healthScience?.note).toContain('CHEM 051');
 
-    // Every not-yet-posted award sits on a line that says it is pending.
+    // Every not-yet-posted award is on the list.
     for (const award of ['Cal-GETC', 'Health Professions', 'Pre-Health Professions', 'Interdisciplinary Studies']) {
-      const line = laccd?.details.find((d) => d.includes(award));
-      expect(line, award).toMatch(/pending evaluation/);
+      expect(degreePetitions.some((p) => p.awards.includes(award)), award).toBe(true);
     }
+  });
+
+  it('counts only Fall 2026 courses whose final is graded, and each science prerequisite once', () => {
+    // iLearn, Dec 20, 2026: CHEM 051 (final grade A), PHILOS 006 and
+    // PSYC C1000 have every assignment graded. CHICANO 008's final and
+    // ENGL C1000's research paper are not, so neither may count yet.
+    const finals = gradedFinalsAwaitingPosting.map((c) => c.course).join(' | ');
+    expect(finals).toContain('CHEM 051');
+    expect(finals).toContain('PHILOS 006');
+    expect(finals).toContain('PSYC C1000');
+    expect(finals).not.toMatch(/CHICANO|ENGL/);
+    expect(gradedFinalsAwaitingPosting.every((c) => !c.posted)).toBe(true);
+
+    // LACCD's posted record reproduces its own printed GPA.
+    expect((laccdPostedRecord.gradePoints / laccdPostedRecord.gradedUnits).toFixed(3)).toBe(laccdPostedRecord.gpa);
+
+    // Anatomy, physiology, microbiology, chemistry: CHEM 051 once, though it
+    // fills two prerequisite rows; CHEM 060 was a W and has no grade.
+    const science = laccdSciencePrerequisites.map((c) => c.course);
+    expect(science).toEqual(['ANATOMY 001', 'PHYSIOL 001', 'MICRO 020', 'CHEM 051']);
+    expect(laccdSciencePrerequisites.find((c) => c.course === 'CHEM 051')?.posted).toBe(false);
   });
 
   it('lists enrolled Winter and Spring 2027 courses as not yet graded', () => {
@@ -149,13 +181,17 @@ describe('data module coverage', () => {
     expect(prerequisiteCourses.some((c) => c.course.includes('PSY 201'))).toBe(false);
   });
 
-  it('marks both CHEM 051 prerequisite entries as in-progress for the current fall term', () => {
+  it('marks both CHEM 051 prerequisite entries with their iLearn final grade, posting pending', () => {
+    // iLearn posted CHEM 051's final grade (A) on Dec 20, 2026; the
+    // transcript has not. The status must keep a pending token so the row
+    // keeps its pulse and does not count as complete.
     const chem051Entries = prerequisiteCourses.filter((c) => c.course.includes('CHEM 051'));
 
     expect(chem051Entries.length).toBeGreaterThanOrEqual(2);
     for (const entry of chem051Entries) {
-      expect(entry.status).toBe('In Progress');
-      expect(entry.grade).toBe('In Progress');
+      expect(entry.grade).toBe('A');
+      expect(entry.gpa).toBe('4.00');
+      expect(entry.status).toMatch(/pending/);
     }
 
     const plannedChem = prerequisiteCourses.filter(

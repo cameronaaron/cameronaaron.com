@@ -290,7 +290,31 @@ describe('Skills coverage (branches 98-112, 75% funcs)', () => {
 // ────────────────────────────────────────────────────────────────────────────
 // EDUCATION
 // ────────────────────────────────────────────────────────────────────────────
+// The GPA and petition blocks read these; an empty set renders them empty.
+const NO_GPA_DATA = {
+  degreePetitions: [],
+  gradedFinalsAwaitingPosting: [],
+  laccdPostedRecord: { gradedUnits: 0, gradePoints: 0, gpa: '—' },
+  laccdSciencePrerequisites: [],
+};
+
 describe('Education coverage (branches 37-49)', () => {
+  it('shows no Pending tag on a GPA whose grades have all posted', async () => {
+    vi.doMock('@/data/education', () => ({
+      educationItems: [],
+      prerequisiteCourses: [],
+      honorsAndAffiliations: [],
+      ...NO_GPA_DATA,
+      laccdPostedRecord: { gradedUnits: 3, gradePoints: 12, gpa: '4.000' },
+      gradedFinalsAwaitingPosting: [{ course: 'X', units: 3, grade: 'B', posted: true }],
+      laccdSciencePrerequisites: [{ course: 'Y', units: 4, grade: 'A', posted: true }],
+    }));
+    const { default: Education } = await import('@/components/Education');
+    render(<Education />);
+    const figures = Array.from(screen.getByTestId('laccd-gpa').querySelectorAll('dd')).map((dd) => dd.textContent);
+    expect(figures).toEqual(['4.00', '3.500', '4.000']);
+  });
+
   it('renders education items without verificationLinks (else branch lines 37-49)', async () => {
     vi.doMock('@/data/education', () => ({
       educationItems: [
@@ -304,6 +328,7 @@ describe('Education coverage (branches 37-49)', () => {
       ],
       prerequisiteCourses: [],
       honorsAndAffiliations: [],
+      ...NO_GPA_DATA,
     }));
     const { default: Education } = await import('@/components/Education');
     render(<Education />);
@@ -323,6 +348,7 @@ describe('Education coverage (branches 37-49)', () => {
       ],
       prerequisiteCourses: [],
       honorsAndAffiliations: [],
+      ...NO_GPA_DATA,
     }));
     const { default: Education } = await import('@/components/Education');
     const { container } = render(<Education />);
@@ -343,6 +369,7 @@ describe('Education coverage (branches 37-49)', () => {
         },
       ],
       honorsAndAffiliations: [],
+      ...NO_GPA_DATA,
     }));
     const { default: Education } = await import('@/components/Education');
     render(<Education />);
@@ -366,6 +393,7 @@ describe('Education coverage (branches 37-49)', () => {
         },
       ],
       honorsAndAffiliations: [],
+      ...NO_GPA_DATA,
     }));
     const { default: Education } = await import('@/components/Education');
     render(<Education />);

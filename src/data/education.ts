@@ -27,6 +27,27 @@ export interface PrerequisiteCourse {
   url?: string;
 }
 
+/** A letter grade on LACCD's scale, which carries no plus or minus. */
+export type LetterGrade = 'A' | 'B' | 'C' | 'D' | 'F';
+
+/** One graded LACCD course, as the GPA figures below count it. */
+export interface GradedCourse {
+  course: string;
+  units: number;
+  grade: LetterGrade;
+  /** False while the grade is final in iLearn but not yet on the transcript. */
+  posted: boolean;
+}
+
+/** A graduation petition LACCD has not posted an award for yet. */
+export interface DegreePetition {
+  college: string;
+  term: string;
+  awards: string;
+  /** What the award still waits on, when that is known. */
+  note?: string;
+}
+
 export const educationItems: EducationItem[] = [
   {
     institution: "Los Angeles Community College District",
@@ -35,11 +56,8 @@ export const educationItems: EducationItem[] = [
     details: [
       "A.A. Liberal Arts: Natural and Applied Sciences and Mathematics and A.A. Liberal Arts: Social and Behavioral Sciences — Los Angeles City College, Aug 2026, Magna Cum Laude",
       "Cumulative GPA: 3.756 (LACCD record, Dec 18, 2026) | Units Earned: 43.00 through Summer 2026",
-      "Fall 2026, final grades post after Dec 20: PHILOS 020 Ethics (A); standing in iLearn on Dec 18: CHEM 051 96.5%, CHICANO 008 96.5%, ENGL C1000 96.0%, PHILOS 006 97.8%, PSYC C1000 97.7%",
+      "Fall 2026: PHILOS 020 Ethics A (posted). Finals graded in iLearn, grades pending posting: CHEM 051 A, PHILOS 006 A (98.3%), PSYC C1000 A (97.7%). Still in progress: CHICANO 008 (final not yet graded), ENGL C1000 (research paper due Dec 21)",
       "Applying to entry-level MSN and accelerated BSN nursing programs for Fall 2027",
-      "Petitioned, pending evaluation: A.S. Health Science and Emergency Medical Technician Certificate of Achievement (West LA College, Fall 2026; the A.S. waits on CHEM 051's final grade) and A.A. Health Professions (West LA College, Fall 2026)",
-      "Petitioned, pending evaluation: Cal-GETC Certificate of Achievement (LA City College, Winter 2027); A.A. Interdisciplinary Studies: Arts and Sciences, A.A. Liberal Arts: Math, Physical and Natural Sciences, A.A. Liberal Arts: Behavioral and Social Sciences, and Pre-Health Professions I and II Certificates of Achievement (LA Trade-Technical College, Spring 2027)",
-      "A.S. Pre-Allied Health (LA City College): petitioned; waits on a general chemistry course (CHEM 060 or CHEM 101); CHEM 101 is enrolled for Spring 2027",
       "Enrolled, Winter 2027: NRS-HCA 400 Acute Care Nursing Assistant (hospital externship), ENGL C1001 Critical Thinking & Writing, COMM 151 Small Group Communication. Spring 2027: CHEM 101 General Chemistry I (with lab), SPANISH 001 Elementary Spanish I",
       "Spring 2026: 4.0 GPA — Full Time Dean's Honor List (Anatomy, Child Dev, Microbiology, Physiology, Sociology — all A's)",
       "Summer 2026: 4.0 GPA — STAT 101 Statistics for the Social Sciences (A), POL SCI 019 Women in Politics (A)",
@@ -360,15 +378,17 @@ export const prerequisiteCourses: PrerequisiteCourse[] = [
     requirement: "General Psychology (additional coursework)",
     course: "PSYC C1000 - Intro to Psychology (LACC)",
     units: "3.00",
-    grade: "In Progress",
-    status: "In Progress",
+    grade: "A",
+    gpa: "4.00",
+    status: "Final graded in iLearn; posting pending",
   },
   {
     requirement: "Critical Thinking / Logic (nursing-relevant elective)",
     course: "PHILOS 006 - Logic in Practice (ELAC)",
     units: "3.00",
-    grade: "In Progress",
-    status: "In Progress",
+    grade: "A",
+    gpa: "4.00",
+    status: "Final graded in iLearn; posting pending",
   },
   {
     requirement: "English Composition",
@@ -381,16 +401,18 @@ export const prerequisiteCourses: PrerequisiteCourse[] = [
     requirement: "Organic Chemistry and lab",
     course: "CHEM 051 – Fundamentals of Chemistry I (LAVC)",
     units: "5.00",
-    grade: "In Progress",
-    status: "In Progress",
+    grade: "A",
+    gpa: "4.00",
+    status: "Final graded in iLearn; posting pending",
     url: "https://www.lavc.edu/sites/lavc.edu/files/2025-08/LAVC%20Catalog%202025-2026.pdf#page=175",
   },
   {
     requirement: "Biochemistry",
     course: "CHEM 051 – Fundamentals of Chemistry I (LAVC, includes biochemistry topics)",
     units: "5.00",
-    grade: "In Progress",
-    status: "In Progress",
+    grade: "A",
+    gpa: "4.00",
+    status: "Final graded in iLearn; posting pending",
     url: "https://www.lavc.edu/sites/lavc.edu/files/2025-08/LAVC%20Catalog%202025-2026.pdf#page=175",
   },
   {
@@ -420,6 +442,75 @@ export const prerequisiteCourses: PrerequisiteCourse[] = [
     units: "5.00",
     grade: "Enrolled",
     status: "Enrolled (Spring 2027)",
+  },
+];
+
+/**
+ * LACCD's own figures for its posted terms (student records, Dec 18, 2026):
+ * 169 grade points over 45 graded units, which the record prints as 3.756.
+ * Fall 2026's PHILOS 020 (A) is inside it.
+ */
+export const laccdPostedRecord = { gradedUnits: 45, gradePoints: 169, gpa: '3.756' } as const;
+
+/**
+ * Fall 2026 courses whose final is graded in iLearn (Dec 20, 2026) with no
+ * work left ungraded, but whose grade has not posted. CHICANO 008 (final not
+ * graded) and ENGL C1000 (research paper due Dec 21) are not here.
+ */
+export const gradedFinalsAwaitingPosting: GradedCourse[] = [
+  { course: 'CHEM 051 Fundamentals of Chemistry I', units: 5, grade: 'A', posted: false },
+  { course: 'PHILOS 006 Logic in Practice', units: 3, grade: 'A', posted: false },
+  { course: 'PSYC C1000 Intro to Psychology', units: 3, grade: 'A', posted: false },
+];
+
+/**
+ * The science prerequisites taken at LACCD: the four Azusa Pacific's ELM
+ * lists (anatomy, physiology, organic chemistry with biochemistry, which its
+ * transfer guidelines map to CHEM 051, and microbiology). CHEM 060 (Winter
+ * 2026) was a W and carries no grade. CHEM 051 counts once, although it
+ * fills two rows of the prerequisite table.
+ */
+export const laccdSciencePrerequisites: GradedCourse[] = [
+  { course: 'ANATOMY 001', units: 4, grade: 'A', posted: true },
+  { course: 'PHYSIOL 001', units: 4, grade: 'A', posted: true },
+  { course: 'MICRO 020', units: 4, grade: 'A', posted: true },
+  { course: 'CHEM 051', units: 5, grade: 'A', posted: false },
+];
+
+/**
+ * Graduation petitions LACCD has accepted or received but not posted an award
+ * for (student records, Dec 20, 2026). Posted awards (the two Liberal Arts
+ * A.A.s, the CNA and CHW certificates of completion) and the denied petition
+ * are not here.
+ */
+export const degreePetitions: DegreePetition[] = [
+  {
+    college: 'West Los Angeles College',
+    term: 'Fall 2026',
+    awards: 'A.S. Health Science and Emergency Medical Technician Certificate of Achievement',
+    note: 'waits on CHEM 051 (A in iLearn) to post',
+  },
+  {
+    college: 'West Los Angeles College',
+    term: 'Fall 2026',
+    awards: 'A.A. Health Professions',
+  },
+  {
+    college: 'Los Angeles City College',
+    term: 'Winter 2027',
+    awards: 'Cal-GETC Certificate of Achievement',
+  },
+  {
+    college: 'Los Angeles Trade-Technical College',
+    term: 'Spring 2027',
+    awards:
+      'A.A. Interdisciplinary Studies: Arts and Sciences, A.A. Liberal Arts: Math, Physical and Natural Sciences, A.A. Liberal Arts: Behavioral and Social Sciences, and Pre-Health Professions I and II Certificates of Achievement',
+  },
+  {
+    college: 'Los Angeles City College',
+    term: 'Summer 2026',
+    awards: 'A.S. Pre-Allied Health',
+    note: 'waits on a general chemistry course (CHEM 060 or CHEM 101); CHEM 101 is enrolled for Spring 2027',
   },
 ];
 
