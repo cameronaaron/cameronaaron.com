@@ -60,7 +60,7 @@ export const projects: Project[] = [
   },
   {
     title: "admit: Nursing Applications as Code",
-    description: "A Rust command-line tool that keeps nursing-school applications in line with one declared profile: it pulls the live NursingCAS application into TOML, shows what would change, applies it, then plans again to prove nothing is left. It parses community-college, graduate and undergraduate transcripts into coursework and audits every portal's deadlines, soonest first.",
+    description: "A Rust command-line tool that keeps an applicant's nursing-school applications consistent with a single profile they write in TOML. For NursingCAS and the other Liaison CAS portals, and for Slate, it reads the live application, shows exactly what would change, applies it, then plans again to prove nothing is left. Its transcript parsers for community-college, undergraduate and graduate records reconcile every result against the totals the transcript itself prints, so a skipped course is an error rather than a silent gap, and a fuzzer runs them on mutated pages and transcripts. Offline checks catch field limits, overlapping hours and expiring licenses; an audit lists every program's deadlines soonest first, with missing recommendations, transcripts and prerequisites; and the profile is checked against the structured data on the applicant's own website. Open source under AGPL-3.0; personal data stays out of the repository.",
     tags: ["Rust", "Automation", "Infrastructure as Code", "Nursing Admissions"],
     period: "Oct 2026 - Present",
     ...repositoryFields('cameronaaron/admit'),
