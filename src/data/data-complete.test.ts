@@ -5,10 +5,11 @@ import { socialPlatforms } from './contact';
 import {
   degreePetitions,
   educationItems,
-  gradedFinalsAwaitingPosting,
+  fall2026Grades,
   honorsAndAffiliations,
   laccdPostedRecord,
   laccdSciencePrerequisites,
+  laccdTermHonors,
   prerequisiteCourses,
 } from './education';
 import { experiences } from './experience';
@@ -72,14 +73,12 @@ describe('data module coverage', () => {
     expect(laccd).toBeDefined();
     // LACCD's program of study expects completion Jun 7, 2027 (Health Science A.S.).
     expect(laccd?.period).toBe('Sep 2025 - Jun 2027');
-    // LACCD student records, Dec 18, 2026: cumulative GPA 3.756, after
-    // PHILOS 020 (A) posted for Fall 2026. Units earned stay at 43.00 through
-    // Summer 2026 until the rest of Fall 2026 posts after Dec 20.
-    expect(laccd?.details.some((d) => d.includes('3.756'))).toBe(true);
-    expect(laccd?.details.some((d) => d.includes('43.00'))).toBe(true);
-    expect(laccd?.details.some((d) => d.includes('POL SCI 019'))).toBe(true);
+    // The cumulative GPA is not a typed line here: the GPA card derives it
+    // from laccdPostedRecord and fall2026Grades (education-logic.test.ts).
+    expect(laccd?.details.some((d) => /GPA: \d/.test(d) && d.includes('Cumulative'))).toBe(false);
+    expect(laccdTermHonors.some((t) => t.courses.includes('POL SCI 019'))).toBe(true);
     expect(laccd?.details.some((d) => d.includes('ENGL C1000'))).toBe(true);
-    expect(laccd?.details.some((d) => d.includes("Dean's Honor List"))).toBe(true);
+    expect(laccdTermHonors.some((t) => t.honor === "Full Time Dean's Honor List")).toBe(true);
     expect(laccd?.details.some((d) => d.includes('CHEM 051'))).toBe(true);
     expect(laccd?.details.some((d) => d.includes('EKG'))).toBe(true);
 
@@ -117,34 +116,33 @@ describe('data module coverage', () => {
     // Petitioned awards live in degreePetitions, every one rendered with a
     // Pending tag (education-ordering.test.tsx), and none is a posted award.
     for (const petition of degreePetitions) {
-      expect(petition.awards).not.toMatch(/Natural and Applied|Social and Behavioral Sciences/);
+      expect(petition.awards.join(' | ')).not.toMatch(/Natural and Applied|Social and Behavioral Sciences/);
     }
 
     // Pre-Allied Health: the LACC evaluator ruled it needs CHEM 060 or
     // CHEM 101. CHEM 051 does not complete it (the site said so until
     // 2026-12-18); it completes WLAC's A.S. Health Science instead.
-    const preAllied = degreePetitions.find((p) => p.awards.includes('Pre-Allied Health'));
+    const awardsOf = (p: (typeof degreePetitions)[number]) => p.awards.join(' | ');
+    const preAllied = degreePetitions.find((p) => awardsOf(p).includes('Pre-Allied Health'));
     expect(preAllied?.note).toContain('CHEM 101');
     expect(preAllied?.note).not.toContain('CHEM 051');
-    const healthScience = degreePetitions.find((p) => p.awards.includes('A.S. Health Science'));
-    expect(healthScience?.note).toContain('CHEM 051');
+    expect(degreePetitions.some((p) => awardsOf(p).includes('A.S. Health Science'))).toBe(true);
 
     // Every not-yet-posted award is on the list.
     for (const award of ['Cal-GETC', 'Health Professions', 'Pre-Health Professions', 'Interdisciplinary Studies']) {
-      expect(degreePetitions.some((p) => p.awards.includes(award)), award).toBe(true);
+      expect(degreePetitions.some((p) => awardsOf(p).includes(award)), award).toBe(true);
     }
   });
 
-  it('counts only Fall 2026 courses whose final is graded, and each science prerequisite once', () => {
-    // iLearn, Dec 20, 2026: CHEM 051 (final grade A), PHILOS 006 and
-    // PSYC C1000 have every assignment graded. CHICANO 008's final and
-    // ENGL C1000's research paper are not, so neither may count yet.
-    const finals = gradedFinalsAwaitingPosting.map((c) => c.course).join(' | ');
+  it('counts only Fall 2026 courses with a final grade, and each science prerequisite once', () => {
+    // iLearn, Dec 20, 2026: CHEM 051, PHILOS 006 and PSYC C1000 have their
+    // final grades. CHICANO 008's final and ENGL C1000's research paper are
+    // still being graded, so neither may count yet.
+    const finals = fall2026Grades.map((c) => c.course).join(' | ');
     expect(finals).toContain('CHEM 051');
     expect(finals).toContain('PHILOS 006');
     expect(finals).toContain('PSYC C1000');
     expect(finals).not.toMatch(/CHICANO|ENGL/);
-    expect(gradedFinalsAwaitingPosting.every((c) => !c.posted)).toBe(true);
 
     // LACCD's posted record reproduces its own printed GPA.
     expect((laccdPostedRecord.gradePoints / laccdPostedRecord.gradedUnits).toFixed(3)).toBe(laccdPostedRecord.gpa);
@@ -154,7 +152,6 @@ describe('data module coverage', () => {
     const science = laccdSciencePrerequisites.map((c) => c.course);
     expect(science).toEqual(['ANATOMY 001', 'PHYSIOL 001', 'MICRO 020', 'CHEM 051']);
     expect(laccdSciencePrerequisites.map((c) => c.subject)).toEqual(['Anatomy', 'Physiology', 'Microbiology', 'Chemistry']);
-    expect(laccdSciencePrerequisites.find((c) => c.course === 'CHEM 051')?.posted).toBe(false);
   });
 
   it('records the Spring 2027 RBT program acceptance as not yet started', () => {
@@ -166,7 +163,7 @@ describe('data module coverage', () => {
     const laccd = educationItems.find((item) => item.institution.includes('Los Angeles Community College District'));
     const line = laccd?.details.find((d) => d.includes('Registered Behavior Technician'));
     expect(line).toContain('147 hours');
-    expect(line).toMatch(/^Accepted/);
+    expect(line).toContain('accepted');
   });
 
   it('lists enrolled Winter and Spring 2027 courses as not yet graded', () => {
@@ -194,17 +191,15 @@ describe('data module coverage', () => {
     expect(prerequisiteCourses.some((c) => c.course.includes('PSY 201'))).toBe(false);
   });
 
-  it('marks both CHEM 051 prerequisite entries with their iLearn final grade, posting pending', () => {
-    // iLearn posted CHEM 051's final grade (A) on Dec 20, 2026; the
-    // transcript has not. The status must keep a pending token so the row
-    // keeps its pulse and does not count as complete.
+  it('marks both CHEM 051 prerequisite entries completed with their final grade', () => {
+    // iLearn gave CHEM 051 its final grade, A, on Dec 20, 2026.
     const chem051Entries = prerequisiteCourses.filter((c) => c.course.includes('CHEM 051'));
 
     expect(chem051Entries.length).toBeGreaterThanOrEqual(2);
     for (const entry of chem051Entries) {
       expect(entry.grade).toBe('A');
       expect(entry.gpa).toBe('4.00');
-      expect(entry.status).toMatch(/pending/);
+      expect(entry.status).toBe('Completed');
     }
 
     const plannedChem = prerequisiteCourses.filter(

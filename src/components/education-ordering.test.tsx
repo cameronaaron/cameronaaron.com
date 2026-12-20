@@ -104,26 +104,21 @@ describe('education ordering contract', () => {
     }
   });
 
-  it('pulses a prerequisite whose final is graded but whose grade has not posted', () => {
-    const { container } = render(<Education />);
-    const rows = Array.from(container.querySelectorAll('[data-testid^="prereq-row-"]'));
-    const pendingRows = rows.filter((row) => /pending/i.test(row.getAttribute('data-status') ?? ''));
-
-    expect(pendingRows.length).toBeGreaterThan(0);
-    for (const row of pendingRows) {
-      expect(row.querySelector('.animate-ping')).not.toBeNull();
-    }
-  });
-
-  it('tags every petition, and every GPA that counts an unposted grade, as Pending', () => {
+  it('tags every petition Pending and shows both GPAs with what they count', () => {
     const { getByTestId } = render(<Education />);
     const petitions = getByTestId('degree-petitions').querySelectorAll('li');
     expect(petitions.length).toBe(degreePetitions.length);
     for (const petition of petitions) {
-      expect(petition.textContent).toMatch(/^Pending/);
+      expect(petition.textContent).toContain('Pending');
     }
+    // A petition with several awards puts each on its own line.
+    const multi = degreePetitions.findIndex((p) => p.awards.length > 1);
+    expect(petitions[multi].querySelectorAll('span.block').length).toBe(degreePetitions[multi].awards.length);
 
-    const figures = Array.from(getByTestId('laccd-gpa').querySelectorAll('dd')).map((dd) => dd.textContent);
-    expect(figures).toEqual(['Pending4.00', 'Pending3.804', '3.756']);
+    const gpa = getByTestId('laccd-gpa').textContent ?? '';
+    expect(gpa).toContain('4.00');
+    expect(gpa).toContain('Anatomy, Physiology, Microbiology, Chemistry, 17 units');
+    expect(gpa).toContain('3.804');
+    expect(gpa).not.toMatch(/pending/i);
   });
 });

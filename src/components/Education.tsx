@@ -4,9 +4,10 @@ import {
   prerequisiteCourses,
   honorsAndAffiliations,
   degreePetitions,
-  gradedFinalsAwaitingPosting,
+  fall2026Grades,
   laccdPostedRecord,
   laccdSciencePrerequisites,
+  laccdTermHonors,
 } from '@/data/education';
 import {
   buildEducationCollections,
@@ -34,19 +35,21 @@ function EducationDetail({ detail }: { detail: string }) {
   );
 }
 
-/** The visible mark on anything not yet official: a grade not posted, a petition not awarded. */
-function PendingTag() {
+/** One figure in the GPA card: the number large, what it counts beneath it. */
+function GpaStat({ value, label, detail }: { value: string; label: string; detail: string }) {
   return (
-    <span className="mr-2 inline-flex rounded-full bg-primary/10 px-2 py-0.5 align-middle text-xs font-semibold text-primary">
-      Pending
-    </span>
+    <div>
+      <p className="font-data text-5xl leading-none text-foreground">{value}</p>
+      <p className="mt-3 font-medium text-foreground">{label}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+    </div>
   );
 }
 
 export default function Education() {
   const { sortedEducationItems, sortedHonorsAndAffiliations, sortedPrerequisiteCourses, prerequisiteProgress } =
     buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
-  const projectedGpa = calculateGpa(gradedFinalsAwaitingPosting, 3, laccdPostedRecord);
+  const cumulativeGpa = calculateGpa(fall2026Grades, 3, laccdPostedRecord);
   const scienceGpa = calculateGpa(laccdSciencePrerequisites, 2);
   const scienceSubjects = laccdSciencePrerequisites.map((course) => course.subject ?? course.course).join(', ');
 
@@ -133,48 +136,56 @@ export default function Education() {
           })}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 mb-12">
           <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="laccd-gpa">
-            <h3 className="text-3xl font-medium text-foreground mb-5 font-display">GPA</h3>
-            <dl className="space-y-4">
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  Science: {scienceSubjects}, {scienceGpa.units} units
-                </dt>
-                <dd className="font-data text-3xl text-foreground">
-                  {scienceGpa.includesPending ? <PendingTag /> : null}
-                  {scienceGpa.gpa}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  LACCD cumulative with Fall 2026&apos;s graded finals, {projectedGpa.units} units
-                </dt>
-                <dd className="font-data text-3xl text-foreground">
-                  {projectedGpa.includesPending ? <PendingTag /> : null}
-                  {projectedGpa.gpa}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  LACCD cumulative as posted, {laccdPostedRecord.gradedUnits} units
-                </dt>
-                <dd className="font-data text-3xl text-foreground">{laccdPostedRecord.gpa}</dd>
-              </div>
-            </dl>
-            <p className="mt-5 text-sm text-muted-foreground">
-              Pending counts a grade that is final in iLearn but not yet on the transcript.
-            </p>
+            <h3 className="text-3xl font-medium text-foreground mb-6 font-display">GPA</h3>
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-1">
+              <GpaStat
+                value={scienceGpa.gpa}
+                label="Science GPA"
+                detail={`${scienceSubjects}, ${scienceGpa.units} units`}
+              />
+              <GpaStat
+                value={cumulativeGpa.gpa}
+                label="Cumulative GPA"
+                detail={`Los Angeles Community College District, ${cumulativeGpa.units} units`}
+              />
+            </div>
+            <ul className="mt-8 divide-y divide-foreground/10 border-t border-foreground/10">
+              {laccdTermHonors.map((term) => (
+                <li key={term.term} className="py-3 text-sm text-muted-foreground last:pb-0">
+                  <span className="font-medium text-foreground">
+                    {term.term}: {term.gpa}
+                    {term.honor ? `, ${term.honor}` : ''}
+                  </span>
+                  <span className="block">{term.courses}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="degree-petitions">
             <h3 className="text-3xl font-medium text-foreground mb-5 font-display">Degree and certificate petitions</h3>
-            <ul className="space-y-3">
+            <ul className="divide-y divide-foreground/10">
               {degreePetitions.map((petition) => (
-                <li key={petition.awards} className="text-sm text-muted-foreground">
-                  <PendingTag />
-                  {petition.awards}, {petition.college}, {petition.term}
-                  {petition.note ? `: ${petition.note}` : ''}
+                <li
+                  key={petition.awards[0]}
+                  className="grid grid-cols-1 gap-x-4 py-3 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto]"
+                >
+                  <p className="space-y-1 font-medium leading-snug text-foreground">
+                    {petition.awards.map((award) => (
+                      <span key={award} className="block">
+                        {award}
+                      </span>
+                    ))}
+                  </p>
+                  <span className="order-first mb-2 justify-self-start self-start rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary sm:order-none sm:mb-0 sm:row-span-2">
+                    Pending
+                  </span>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {petition.college}, {petition.term}
+                    {petition.note ? `: ${petition.note}` : ''}
+                  </p>
                 </li>
               ))}
             </ul>

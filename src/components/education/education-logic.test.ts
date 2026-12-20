@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   educationItems,
-  gradedFinalsAwaitingPosting,
+  fall2026Grades,
   honorsAndAffiliations,
   laccdPostedRecord,
   laccdSciencePrerequisites,
@@ -225,7 +225,6 @@ describe('calculateGpa — the printed GPA is derived from the courses it sums',
     course: 'X',
     units: 3,
     grade: 'A',
-    posted: true,
     ...overrides,
   });
 
@@ -235,43 +234,25 @@ describe('calculateGpa — the printed GPA is derived from the courses it sums',
 
   it('weights grades by units and rounds to the requested places', () => {
     const figure = calculateGpa([course({ units: 4, grade: 'A' }), course({ units: 2, grade: 'C' })], 3);
-    expect(figure).toEqual({ units: 6, points: 20, gpa: '3.333', includesPending: false });
+    expect(figure).toEqual({ units: 6, points: 20, gpa: '3.333' });
     expect(calculateGpa([course({ grade: 'B' })], 2).gpa).toBe('3.00');
     expect(calculateGpa([course({ grade: 'D' }), course({ grade: 'F' })], 1).gpa).toBe('0.5');
   });
 
   it('adds courses on top of a record already posted', () => {
     const figure = calculateGpa([course({ units: 5, grade: 'A' })], 3, { gradedUnits: 10, gradePoints: 30 });
-    expect(figure.units).toBe(15);
-    expect(figure.points).toBe(50);
-    expect(figure.gpa).toBe('3.333');
-  });
-
-  it('flags a figure that counts any grade not yet posted, and only then', () => {
-    expect(calculateGpa([course({ posted: true }), course({ posted: false })], 2).includesPending).toBe(true);
-    expect(calculateGpa([course({ posted: false }), course({ posted: true })], 2).includesPending).toBe(true);
-    expect(calculateGpa([course({ posted: true })], 2).includesPending).toBe(false);
+    expect(figure).toEqual({ units: 15, points: 50, gpa: '3.333' });
   });
 
   it('answers a dash, not NaN, when nothing is graded', () => {
-    expect(calculateGpa([], 3)).toEqual({ units: 0, points: 0, gpa: '—', includesPending: false });
+    expect(calculateGpa([], 3)).toEqual({ units: 0, points: 0, gpa: '—' });
   });
 
   it("gives the site's figures: 4.00 science over 17 units, 3.804 cumulative over 56", () => {
     // LACCD record, Dec 18, 2026: 169 points over 45 units (3.756), plus
     // CHEM 051 (5), PHILOS 006 (3) and PSYC C1000 (3) at A from iLearn.
     expect(calculateGpa([], 3, laccdPostedRecord).gpa).toBe(laccdPostedRecord.gpa);
-    expect(calculateGpa(gradedFinalsAwaitingPosting, 3, laccdPostedRecord)).toEqual({
-      units: 56,
-      points: 213,
-      gpa: '3.804',
-      includesPending: true,
-    });
-    expect(calculateGpa(laccdSciencePrerequisites, 2)).toEqual({
-      units: 17,
-      points: 68,
-      gpa: '4.00',
-      includesPending: true,
-    });
+    expect(calculateGpa(fall2026Grades, 3, laccdPostedRecord)).toEqual({ units: 56, points: 213, gpa: '3.804' });
+    expect(calculateGpa(laccdSciencePrerequisites, 2)).toEqual({ units: 17, points: 68, gpa: '4.00' });
   });
 });

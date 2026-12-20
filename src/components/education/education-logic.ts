@@ -167,8 +167,6 @@ export interface GpaFigure {
   points: number;
   /** Units-weighted GPA, to `decimals` places. */
   gpa: string;
-  /** True when any course counted has a grade that has not posted yet. */
-  includesPending: boolean;
 }
 
 /**
@@ -183,12 +181,10 @@ export function calculateGpa(
 ): GpaFigure {
   let units = base.gradedUnits;
   let points = base.gradePoints;
-  let includesPending = false;
   for (const course of courses) {
     units += course.units;
     points += GRADE_POINTS[course.grade] * course.units;
-    if (!course.posted) includesPending = true;
   }
   const gpa = units === 0 ? '—' : (points / units).toFixed(decimals);
-  return { units, points, gpa, includesPending };
+  return { units, points, gpa };
 }
