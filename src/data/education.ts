@@ -559,4 +559,7 @@ export const honorsAndAffiliations: HonorItem[] = [
   {
     label: "Science Leaders Program and Ammerman Center Scholar, Connecticut College (2017–2021)",
   },
+  {
+    label: "Young Expert Designation, Bridges Academy's highest honor (May 2017)",
+  },
 ];
