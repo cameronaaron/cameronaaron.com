@@ -153,6 +153,7 @@ describe('data module coverage', () => {
     // fills two prerequisite rows; CHEM 060 was a W and has no grade.
     const science = laccdSciencePrerequisites.map((c) => c.course);
     expect(science).toEqual(['ANATOMY 001', 'PHYSIOL 001', 'MICRO 020', 'CHEM 051']);
+    expect(laccdSciencePrerequisites.map((c) => c.subject)).toEqual(['Anatomy', 'Physiology', 'Microbiology', 'Chemistry']);
     expect(laccdSciencePrerequisites.find((c) => c.course === 'CHEM 051')?.posted).toBe(false);
   });
 

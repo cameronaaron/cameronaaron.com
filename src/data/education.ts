@@ -33,6 +33,8 @@ export type LetterGrade = 'A' | 'B' | 'C' | 'D' | 'F';
 /** One graded LACCD course, as the GPA figures below count it. */
 export interface GradedCourse {
   course: string;
+  /** The subject a reader knows it by, where a list names it (e.g. "Anatomy"). */
+  subject?: string;
   units: number;
   grade: LetterGrade;
   /** False while the grade is final in iLearn but not yet on the transcript. */
@@ -472,10 +474,10 @@ export const gradedFinalsAwaitingPosting: GradedCourse[] = [
  * fills two rows of the prerequisite table.
  */
 export const laccdSciencePrerequisites: GradedCourse[] = [
-  { course: 'ANATOMY 001', units: 4, grade: 'A', posted: true },
-  { course: 'PHYSIOL 001', units: 4, grade: 'A', posted: true },
-  { course: 'MICRO 020', units: 4, grade: 'A', posted: true },
-  { course: 'CHEM 051', units: 5, grade: 'A', posted: false },
+  { course: 'ANATOMY 001', subject: 'Anatomy', units: 4, grade: 'A', posted: true },
+  { course: 'PHYSIOL 001', subject: 'Physiology', units: 4, grade: 'A', posted: true },
+  { course: 'MICRO 020', subject: 'Microbiology', units: 4, grade: 'A', posted: true },
+  { course: 'CHEM 051', subject: 'Chemistry', units: 5, grade: 'A', posted: false },
 ];
 
 /**

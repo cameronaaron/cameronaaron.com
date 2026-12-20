@@ -48,6 +48,7 @@ export default function Education() {
     buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
   const projectedGpa = calculateGpa(gradedFinalsAwaitingPosting, 3, laccdPostedRecord);
   const scienceGpa = calculateGpa(laccdSciencePrerequisites, 2);
+  const scienceSubjects = laccdSciencePrerequisites.map((course) => course.subject ?? course.course).join(', ');
 
   return (
     <section id="education" className="py-20 md:py-28 relative" aria-labelledby="education-heading">
@@ -134,11 +135,11 @@ export default function Education() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
           <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="laccd-gpa">
-            <h3 className="text-3xl font-medium text-foreground mb-5 font-display">GPA at LACCD</h3>
+            <h3 className="text-3xl font-medium text-foreground mb-5 font-display">GPA</h3>
             <dl className="space-y-4">
               <div>
                 <dt className="text-sm text-muted-foreground">
-                  Science prerequisites: anatomy, physiology, microbiology and chemistry (CHEM 051), {scienceGpa.units} units
+                  Science: {scienceSubjects}, {scienceGpa.units} units
                 </dt>
                 <dd className="font-data text-3xl text-foreground">
                   {scienceGpa.includesPending ? <PendingTag /> : null}
@@ -147,7 +148,7 @@ export default function Education() {
               </div>
               <div>
                 <dt className="text-sm text-muted-foreground">
-                  Cumulative with Fall 2026&apos;s graded finals, {projectedGpa.units} units
+                  LACCD cumulative with Fall 2026&apos;s graded finals, {projectedGpa.units} units
                 </dt>
                 <dd className="font-data text-3xl text-foreground">
                   {projectedGpa.includesPending ? <PendingTag /> : null}
@@ -156,7 +157,7 @@ export default function Education() {
               </div>
               <div>
                 <dt className="text-sm text-muted-foreground">
-                  Cumulative as posted on the LACCD record, {laccdPostedRecord.gradedUnits} units
+                  LACCD cumulative as posted, {laccdPostedRecord.gradedUnits} units
                 </dt>
                 <dd className="font-data text-3xl text-foreground">{laccdPostedRecord.gpa}</dd>
               </div>
