@@ -8,10 +8,12 @@ import {
   laccdPostedRecord,
   laccdSciencePrerequisites,
   laccdTermHonors,
+  connCollegeRecord,
 } from '@/data/education';
 import {
   buildEducationCollections,
   calculateGpa,
+  combineRecords,
   foldEducationDetails,
   formatGradeDisplay,
 } from '@/components/education/education-logic';
@@ -50,6 +52,7 @@ export default function Education() {
   const { sortedEducationItems, sortedHonorsAndAffiliations, sortedPrerequisiteCourses, prerequisiteProgress } =
     buildEducationCollections(educationItems, prerequisiteCourses, honorsAndAffiliations);
   const cumulativeGpa = calculateGpa(fall2026Grades, 3, laccdPostedRecord);
+  const undergraduateGpa = calculateGpa(fall2026Grades, 3, combineRecords([laccdPostedRecord, connCollegeRecord]));
   const scienceGpa = calculateGpa(laccdSciencePrerequisites, 2);
   const scienceSubjects = laccdSciencePrerequisites.map((course) => course.subject ?? course.course).join(', ');
 
@@ -139,7 +142,12 @@ export default function Education() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 mb-12">
           <div className="rounded-2xl border border-foreground/10 bg-surface p-6" data-testid="laccd-gpa">
             <h3 className="text-3xl font-medium text-foreground mb-6 font-display">GPA</h3>
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 lg:grid-cols-1">
+              <GpaStat
+                value={undergraduateGpa.gpa}
+                label="Undergraduate GPA"
+                detail={`Connecticut College, its transfer courses and LACCD, ${undergraduateGpa.units} units`}
+              />
               <GpaStat
                 value={scienceGpa.gpa}
                 label="Science GPA"
@@ -147,7 +155,7 @@ export default function Education() {
               />
               <GpaStat
                 value={cumulativeGpa.gpa}
-                label="Cumulative GPA"
+                label="LACCD GPA"
                 detail={`Los Angeles Community College District, ${cumulativeGpa.units} units`}
               />
             </div>

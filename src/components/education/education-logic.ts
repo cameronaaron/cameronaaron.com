@@ -159,6 +159,19 @@ export function buildEducationCollections(
   };
 }
 
+/** Graded units and grade points summed across records, for a GPA over all of them. */
+export function combineRecords(
+  records: readonly { gradedUnits: number; gradePoints: number }[],
+): { gradedUnits: number; gradePoints: number } {
+  let gradedUnits = 0;
+  let gradePoints = 0;
+  for (const record of records) {
+    gradedUnits += record.gradedUnits;
+    gradePoints += record.gradePoints;
+  }
+  return { gradedUnits, gradePoints };
+}
+
 /** Grade points per unit on LACCD's scale, which has no plus or minus. */
 export const GRADE_POINTS: Record<LetterGrade, number> = { A: 4, B: 3, C: 2, D: 1, F: 0 };
 

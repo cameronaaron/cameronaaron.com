@@ -119,6 +119,8 @@ describe('education ordering contract', () => {
     expect(gpa).toContain('4.00');
     expect(gpa).toContain('Anatomy, Physiology, Microbiology, Chemistry, 17 units');
     expect(gpa).toContain('3.804');
+    expect(gpa).toContain('3.469');
+    expect(gpa).toContain('Undergraduate GPA');
     expect(gpa).not.toMatch(/pending/i);
   });
 });

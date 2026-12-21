@@ -10,6 +10,7 @@ import {
   laccdPostedRecord,
   laccdSciencePrerequisites,
   laccdTermHonors,
+  connCollegeRecord,
   prerequisiteCourses,
 } from './education';
 import { experiences } from './experience';
@@ -143,6 +144,12 @@ describe('data module coverage', () => {
     expect(finals).toContain('PHILOS 006');
     expect(finals).toContain('PSYC C1000');
     expect(finals).not.toMatch(/CHICANO|ENGL/);
+
+    // Connecticut College's record reproduces its printed overall GPA, and
+    // the education card prints the same figure.
+    expect((connCollegeRecord.gradePoints / connCollegeRecord.gradedUnits).toFixed(3)).toBe(connCollegeRecord.gpa);
+    const conn = educationItems.find((item) => item.institution === 'Connecticut College');
+    expect(conn?.details.some((d) => d.includes(`Overall GPA: ${connCollegeRecord.gpa}`))).toBe(true);
 
     // LACCD's posted record reproduces its own printed GPA.
     expect((laccdPostedRecord.gradePoints / laccdPostedRecord.gradedUnits).toFixed(3)).toBe(laccdPostedRecord.gpa);

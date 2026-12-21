@@ -451,6 +451,15 @@ export const prerequisiteCourses: PrerequisiteCourse[] = [
  */
 export const laccdPostedRecord = { gradedUnits: 45, gradePoints: 169, gpa: '3.756' } as const;
 
+/**
+ * Connecticut College's transcript, overall: its own courses plus the three
+ * it accepted in transfer (Trinity Christian BUS 201, CSUN PS 345, UMass
+ * Amherst PSYC 350). 421.9 grade points over 127 graded credits, on its
+ * scale of A- = 3.7, B+ = 3.3, which reproduces both GPAs it prints (3.278
+ * institutional, 3.322 overall). Pass, S* and W grades carry no points.
+ */
+export const connCollegeRecord = { gradedUnits: 127, gradePoints: 421.9, gpa: '3.322' } as const;
+
 /** Terms LACCD's record prints a 4.000 GPA for (student records, Dec 18, 2026). */
 export const laccdTermHonors: { term: string; gpa: string; courses: string; honor?: string }[] = [
   {

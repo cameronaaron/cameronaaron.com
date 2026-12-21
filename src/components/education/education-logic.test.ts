@@ -3,6 +3,7 @@ import {
   educationItems,
   fall2026Grades,
   honorsAndAffiliations,
+  connCollegeRecord,
   laccdPostedRecord,
   laccdSciencePrerequisites,
   prerequisiteCourses,
@@ -13,6 +14,7 @@ import {
   GRADE_POINTS,
   buildEducationCollections,
   calculateGpa,
+  combineRecords,
   calculatePrerequisiteProgress,
   foldEducationDetails,
   formatGradeDisplay,
@@ -254,5 +256,22 @@ describe('calculateGpa — the printed GPA is derived from the courses it sums',
     expect(calculateGpa([], 3, laccdPostedRecord).gpa).toBe(laccdPostedRecord.gpa);
     expect(calculateGpa(fall2026Grades, 3, laccdPostedRecord)).toEqual({ units: 56, points: 213, gpa: '3.804' });
     expect(calculateGpa(laccdSciencePrerequisites, 2)).toEqual({ units: 17, points: 68, gpa: '4.00' });
+  });
+
+  it('sums graded units and points across records, and nothing for none', () => {
+    expect(combineRecords([{ gradedUnits: 3, gradePoints: 9 }, { gradedUnits: 4, gradePoints: 14.8 }])).toEqual({
+      gradedUnits: 7,
+      gradePoints: 23.8,
+    });
+    expect(combineRecords([])).toEqual({ gradedUnits: 0, gradePoints: 0 });
+  });
+
+  it('gives the undergraduate GPA over every college: 3.469 over 183 units', () => {
+    // Connecticut College overall (421.9 / 127) and LACCD (169 / 45 posted,
+    // plus the three Fall 2026 A's, 44 / 11): 634.9 / 183.
+    const figure = calculateGpa(fall2026Grades, 3, combineRecords([laccdPostedRecord, connCollegeRecord]));
+    expect(figure.units).toBe(183);
+    expect(figure.points).toBeCloseTo(634.9, 9);
+    expect(figure.gpa).toBe('3.469');
   });
 });

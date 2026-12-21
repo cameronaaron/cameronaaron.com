@@ -297,6 +297,7 @@ const NO_GPA_DATA = {
   laccdPostedRecord: { gradedUnits: 0, gradePoints: 0, gpa: '—' },
   laccdSciencePrerequisites: [],
   laccdTermHonors: [],
+  connCollegeRecord: { gradedUnits: 0, gradePoints: 0, gpa: '—' },
 };
 
 describe('Education coverage (branches 37-49)', () => {
