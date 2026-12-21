@@ -105,9 +105,19 @@ jobs:
 
       - name: Run test coverage gate
         run: pnpm run test:coverage
+        env:
+          # These suites include networked contracts (repo visibility, link
+          # and freshness checks) that call the GitHub API; unauthenticated
+          # they share 60 requests/hr per runner IP and fail with a 403.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run V8 coverage cross-check
         run: pnpm run test:coverage:v8
+        env:
+          # These suites include networked contracts (repo visibility, link
+          # and freshness checks) that call the GitHub API; unauthenticated
+          # they share 60 requests/hr per runner IP and fail with a 403.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run production build
         run: pnpm run build

@@ -76,3 +76,41 @@ describe('config-integrity-contract — one Node major everywhere', () => {
     expect(checkedAny, 'no workflow declares node-version — CI must pin the Node major').toBe(true);
   });
 });
+
+describe('config-integrity-contract — CI steps that call GitHub carry a token', () => {
+  // Unauthenticated, the GitHub API allows 60 requests an hour per runner IP,
+  // and a networked contract that runs out fails with a 403. The coverage
+  // steps once ran the whole suite with no token while only the freshness
+  // step had one, and CI went red on a rate limit (2026-12-21).
+  const GITHUB_CALLING_CONTRACTS = readdirSync(join(ROOT, 'src')).filter(
+    (name) => name.endsWith('.test.ts') && /api\.github\.com|resolveGitHubToken|GITHUB_TOKEN/.test(read(join('src', name))),
+  );
+  const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+
+  function runsGitHubCallingContract(script: string): boolean {
+    if (!/\bvitest run\b/.test(script)) return false;
+    const namesFiles = /\.test\.tsx?\b/.test(script);
+    return !namesFiles || GITHUB_CALLING_CONTRACTS.some((name) => script.includes(name));
+  }
+
+  it('finds the contracts that call GitHub (the sweep can see what it guards)', () => {
+    expect(GITHUB_CALLING_CONTRACTS).toContain('repo-visibility-contract.test.ts');
+  });
+
+  it('every workflow step running one of them sets GITHUB_TOKEN', () => {
+    const workflowsDir = join(ROOT, '.github', 'workflows');
+    const unguarded: string[] = [];
+    let checked = 0;
+    for (const entry of readdirSync(workflowsDir)) {
+      if (!/\.ya?ml$/.test(entry)) continue;
+      for (const step of readFileSync(join(workflowsDir, entry), 'utf8').split(/\n\s*- (?=name:|uses:|run:)/)) {
+        const run = /run:\s*pnpm run (\S+)/.exec(step);
+        if (!run || !runsGitHubCallingContract(scripts[run[1]] ?? '')) continue;
+        checked += 1;
+        if (!/GITHUB_TOKEN:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/.test(step)) unguarded.push(`${entry}: pnpm run ${run[1]}`);
+      }
+    }
+    expect(checked, 'no CI step runs a GitHub-calling contract; the sweep found nothing to check').toBeGreaterThan(0);
+    expect(unguarded, 'these CI steps call the GitHub API without a token').toEqual([]);
+  });
+});
