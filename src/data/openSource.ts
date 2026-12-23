@@ -495,7 +495,8 @@ export const maintainerNotes: MaintainerNote[] = [
     author: 'ODAncona',
     repository: 'mufeedvh/code2prompt',
     number: 364,
-    context: 'A --compress mode that keeps signatures and drops function bodies',
+    // 134,377 -> 29,723 tokens on the project's crates/ (#364); the maintainer repeats the figure in #366, which integrated it.
+    context: 'A --compress mode that keeps signatures and drops bodies: about 78% fewer tokens on the project’s own code',
     url: 'https://github.com/mufeedvh/code2prompt/pull/364#issuecomment-7964585265',
   },
   {
