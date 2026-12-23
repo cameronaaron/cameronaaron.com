@@ -1,4 +1,4 @@
-import type { Benchmark, MergedPullRequest, UpstreamProject, UpstreamProjectId } from '@/data/openSource';
+import type { Benchmark, BenchmarkUnit, MergedPullRequest, UpstreamProject, UpstreamProjectId } from '@/data/openSource';
 
 /** Everything the section says in numbers, derived from the rows in one pass. */
 export interface ContributionSummary {
@@ -168,13 +168,13 @@ export function buildProjectNameMap(projects: UpstreamProject[]): Map<UpstreamPr
   return names;
 }
 
-/** How many times faster the change made the task: before over after. */
-export function speedup(benchmark: Benchmark): number {
-  return benchmark.beforeSeconds / benchmark.afterSeconds;
+/** How many times smaller the change made the number: before over after. */
+export function improvementFactor(benchmark: Benchmark): number {
+  return benchmark.before / benchmark.after;
 }
 
 /** 92.12 -> "92×", 4.56 -> "4.6×": whole numbers from ten up. */
-export function formatSpeedup(factor: number): string {
+export function formatFactor(factor: number): string {
   return factor >= 10 ? `${Math.round(factor)}×` : `${Math.round(factor * 10) / 10}×`;
 }
 
@@ -183,21 +183,40 @@ export function formatSeconds(seconds: number): string {
   return `${seconds >= 10 ? seconds.toFixed(1) : seconds.toFixed(2)} s`;
 }
 
+/** The word under the big number: less time is faster, fewer tokens is smaller. */
+export const BENCHMARK_ADJECTIVE: Record<BenchmarkUnit, string> = { seconds: 'faster', tokens: 'smaller' };
+
+const BENCHMARK_DETAIL: Record<BenchmarkUnit, (before: number, after: number) => string> = {
+  seconds: (before, after) => `${formatSeconds(before)} before, ${formatSeconds(after)} after, timed in the pull request`,
+  tokens: (before, after) => `${formatCount(before)} tokens before, ${formatCount(after)} after, counted in the pull request`,
+};
+
+/** "80,000 sites: 32.0 s before, 0.35 s after, timed in the pull request". */
+export function describeBenchmark(benchmark: Benchmark): string {
+  return `${benchmark.size}: ${BENCHMARK_DETAIL[benchmark.unit](benchmark.before, benchmark.after)}`;
+}
+
+export interface HeadlineBenchmark {
+  pullRequest: MergedPullRequest;
+  benchmark: Benchmark;
+  factor: number;
+}
+
 /**
- * The merged pull request with the largest measured speed-up. The section
- * leads with it, so data without one is an error at build time.
+ * The merged pull request with the largest measured improvement in each unit,
+ * largest factor first. The section calls these out, so data without any is
+ * an error at build time.
  */
-export function headlineBenchmark(
-  pullRequests: MergedPullRequest[],
-): { pullRequest: MergedPullRequest; benchmark: Benchmark; factor: number } {
-  let best: { pullRequest: MergedPullRequest; benchmark: Benchmark; factor: number } | undefined;
+export function headlineBenchmarks(pullRequests: MergedPullRequest[]): HeadlineBenchmark[] {
+  const best = new Map<BenchmarkUnit, HeadlineBenchmark>();
   for (const pr of pullRequests) {
     if (!pr.benchmark) continue;
-    const factor = speedup(pr.benchmark);
-    if (!best || factor > best.factor) best = { pullRequest: pr, benchmark: pr.benchmark, factor };
+    const factor = improvementFactor(pr.benchmark);
+    const leader = best.get(pr.benchmark.unit);
+    if (!leader || factor > leader.factor) best.set(pr.benchmark.unit, { pullRequest: pr, benchmark: pr.benchmark, factor });
   }
-  if (!best) throw new Error('no merged pull request carries a benchmark for the section to lead with');
-  return best;
+  if (best.size === 0) throw new Error('no merged pull request carries a benchmark for the section to call out');
+  return Array.from(best.values()).sort((a, b) => b.factor - a.factor);
 }
 
 /** The first note leads the section, set large; the rest follow it. */

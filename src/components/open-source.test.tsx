@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest';
 import OpenSource from './OpenSource';
 import { maintainerNotes, mergedPullRequests, upstreamProjects } from '@/data/openSource';
 import {
-  formatSeconds,
-  formatSpeedup,
+  describeBenchmark,
+  formatFactor,
   groupPullRequestsByProject,
-  headlineBenchmark,
+  headlineBenchmarks,
   projectAnchor,
   projectWall,
   summarizeContributions,
+  BENCHMARK_ADJECTIVE,
 } from './open-source/open-source-logic';
 
 describe('OpenSource section', () => {
@@ -36,18 +37,17 @@ describe('OpenSource section', () => {
     for (const quote of Array.from(quotes).slice(1)) expect(quote.className).not.toContain('md:text-5xl');
   });
 
-  it('calls out the largest measured speed-up, computed from its timing', () => {
+  it('calls out the largest speed-up and the largest token reduction, computed from their measurements', () => {
     render(<OpenSource />);
-    const headline = headlineBenchmark(mergedPullRequests)!;
-    expect(screen.getByText(formatSpeedup(headline.factor))).toBeTruthy();
-    expect(formatSpeedup(headline.factor)).toBe('92×');
-    expect(
-      screen.getByText(
-        `${headline.benchmark.size}: ${formatSeconds(headline.benchmark.beforeSeconds)} before, ${formatSeconds(headline.benchmark.afterSeconds)} after, timed in the pull request`,
-      ),
-    ).toBeTruthy();
-    const link = screen.getByRole('link', { name: new RegExp(`^${headline.pullRequest.repository} #${headline.pullRequest.number}:`) });
-    expect(link.getAttribute('href')).toBe(headline.pullRequest.url);
+    const headlines = headlineBenchmarks(mergedPullRequests);
+    expect(headlines.map((h) => `${formatFactor(h.factor)} ${BENCHMARK_ADJECTIVE[h.benchmark.unit]}`)).toEqual(['92× faster', '5.9× smaller']);
+    for (const { pullRequest, benchmark, factor } of headlines) {
+      const panel = within(screen.getByText(formatFactor(factor)).closest('div')!);
+      expect(panel.getByText(BENCHMARK_ADJECTIVE[benchmark.unit])).toBeTruthy();
+      expect(panel.getByText(describeBenchmark(benchmark))).toBeTruthy();
+      const link = panel.getByRole('link', { name: new RegExp(`^${pullRequest.repository} #${pullRequest.number}:`) });
+      expect(link.getAttribute('href')).toBe(pullRequest.url);
+    }
   });
 
   it('names every project on the wall, most merged first, each linking to its own card', () => {
@@ -124,7 +124,10 @@ describe('OpenSource section', () => {
   it('reacts in CSS, with the highlighter on its links', () => {
     const { container } = render(<OpenSource />);
     expect(container.querySelectorAll('a .mark-link').length).toBe(
-      mergedPullRequests.filter((pr) => pr.url).length + maintainerNotes.length + upstreamProjects.length + 1,
+      mergedPullRequests.filter((pr) => pr.url).length +
+        maintainerNotes.length +
+        upstreamProjects.length +
+        headlineBenchmarks(mergedPullRequests).length,
     );
   });
 });

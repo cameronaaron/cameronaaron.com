@@ -58,17 +58,21 @@ export interface MergedPullRequest {
   benchmark?: Benchmark;
 }
 
+/** What a benchmark counted: time taken, or the size of the output. */
+export type BenchmarkUnit = 'seconds' | 'tokens';
+
 /**
- * One row of a pull request's own before/after timing table, copied as
- * published. The speed-up on the page is computed from these two numbers.
+ * One row of a pull request's own before/after table, copied as published.
+ * The factor on the page is computed from these two numbers.
  */
 export interface Benchmark {
-  /** What was timed, in words a visitor can follow. */
+  /** What was measured, in words a visitor can follow. */
   task: string;
   /** The input size of the row quoted, e.g. "80,000 sites". */
   size: string;
-  beforeSeconds: number;
-  afterSeconds: number;
+  unit: BenchmarkUnit;
+  before: number;
+  after: number;
 }
 
 export interface MaintainerNote {
@@ -113,6 +117,14 @@ export const mergedPullRequests: MergedPullRequest[] = [
     deletions: 14,
     mergedBy: "ODAncona",
     project: "code2prompt",
+    // Output size, not run time: nobody timed this one, so it is never "faster".
+    benchmark: {
+      task: 'A whole codebase as one prompt, signatures only,',
+      size: 'About 1,900 TypeScript files',
+      unit: 'tokens',
+      before: 13_571_809,
+      after: 2_316_463,
+    },
   },
   {
     repository: "mufeedvh/code2prompt",
@@ -195,8 +207,9 @@ export const mergedPullRequests: MergedPullRequest[] = [
     benchmark: {
       task: "Reading a reference haplotype panel",
       size: "80,000 sites",
-      beforeSeconds: 31.966,
-      afterSeconds: 0.347,
+      unit: 'seconds',
+      before: 31.966,
+      after: 0.347,
     },
   },
   {

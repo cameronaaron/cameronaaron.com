@@ -3,13 +3,13 @@ import type React from 'react';
 import { maintainerNotes, mergedPullRequests, upstreamProjects, type MaintainerNote, type MergedPullRequest } from '@/data/openSource';
 import {
   buildProjectNameMap,
+  describeBenchmark,
   describeCalendar,
   diffBar,
+  formatFactor,
   formatMergeDate,
-  formatSeconds,
-  formatSpeedup,
   groupPullRequestsByProject,
-  headlineBenchmark,
+  headlineBenchmarks,
   largestChange,
   monthLabels,
   pluralize,
@@ -19,10 +19,12 @@ import {
   splitLeadNote,
   summarizeContributions,
   weeklyMergeCalendar,
+  BENCHMARK_ADJECTIVE,
   CALENDAR_YEAR,
   formatCount,
   MERGE_LEVEL_CLASS,
   WALL_SIZE_CLASS,
+  type HeadlineBenchmark,
 } from '@/components/open-source/open-source-logic';
 
 // Server Component: every number, bar and square below is computed once, at
@@ -76,6 +78,26 @@ function PullRequestText({ pr, className, children }: { pr: MergedPullRequest; c
   );
 }
 
+/** One measured result, its factor set large: "92× faster", "5.9× smaller". */
+function BenchmarkPanel({ headline, projectName }: { headline: HeadlineBenchmark; projectName: string | undefined }) {
+  const { pullRequest, benchmark, factor } = headline;
+  return (
+    <div className="flex flex-col items-start rounded-3xl border border-foreground/10 bg-surface p-6 md:p-10">
+      <p className="font-display leading-none text-foreground">
+        <span className="rounded-2xl bg-accent px-4 text-7xl text-accent-foreground md:text-9xl">{formatFactor(factor)}</span>
+        <span className="mt-3 block text-2xl md:text-3xl">{BENCHMARK_ADJECTIVE[benchmark.unit]}</span>
+      </p>
+      <p className="mt-6 font-display text-2xl leading-snug text-foreground md:text-3xl">
+        {benchmark.task} in {projectName}
+      </p>
+      <p className="mt-3 font-data text-base text-muted-foreground">{describeBenchmark(benchmark)}</p>
+      <PullRequestText pr={pullRequest} className="mt-4 inline-flex min-h-6 items-center text-sm font-semibold text-foreground">
+        {pullRequestLabel(pullRequest)}: {pullRequest.title}
+      </PullRequestText>
+    </div>
+  );
+}
+
 function NoteAttribution({ note }: { note: MaintainerNote }) {
   return (
     <>
@@ -99,7 +121,7 @@ export default function OpenSource() {
   const wall = projectWall(groups);
   const largest = largestChange(mergedPullRequests);
   const { lead, rest } = splitLeadNote(maintainerNotes);
-  const headline = headlineBenchmark(mergedPullRequests);
+  const headlines = headlineBenchmarks(mergedPullRequests);
   const projectNames = buildProjectNameMap(upstreamProjects);
   const weeks = weeklyMergeCalendar(mergedPullRequests, CALENDAR_YEAR);
   const labels = monthLabels(weeks);
@@ -130,25 +152,14 @@ export default function OpenSource() {
           </div>
         </figure>
 
-        <div className="mt-12 grid grid-cols-1 items-center gap-6 rounded-3xl border border-foreground/10 bg-surface p-6 md:grid-cols-[auto_minmax(0,1fr)] md:gap-10 md:p-10">
-          <p className="font-display leading-none text-foreground">
-            <span className="rounded-2xl bg-accent px-4 text-7xl text-accent-foreground md:text-9xl">
-              {formatSpeedup(headline.factor)}
-            </span>
-            <span className="mt-3 block text-2xl md:text-3xl">faster</span>
-          </p>
-          <div>
-            <p className="font-display text-2xl leading-snug text-foreground md:text-3xl">
-              {headline.benchmark.task} in {projectNames.get(headline.pullRequest.project)}
-            </p>
-            <p className="mt-3 font-data text-base text-muted-foreground">
-              {headline.benchmark.size}: {formatSeconds(headline.benchmark.beforeSeconds)} before,{' '}
-              {formatSeconds(headline.benchmark.afterSeconds)} after, timed in the pull request
-            </p>
-            <PullRequestText pr={headline.pullRequest} className="mt-4 inline-flex min-h-6 items-center text-sm font-semibold text-foreground">
-              {pullRequestLabel(headline.pullRequest)}: {headline.pullRequest.title}
-            </PullRequestText>
-          </div>
+        <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {headlines.map((headline) => (
+            <BenchmarkPanel
+              key={headline.benchmark.unit}
+              headline={headline}
+              projectName={projectNames.get(headline.pullRequest.project)}
+            />
+          ))}
         </div>
 
         <div className="reveal-cascade mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

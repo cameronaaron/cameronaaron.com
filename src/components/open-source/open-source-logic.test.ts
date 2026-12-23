@@ -8,10 +8,12 @@ import {
   buildProjectNameMap,
   describeCalendar,
   diffBar,
+  formatFactor,
   formatSeconds,
-  formatSpeedup,
-  headlineBenchmark,
-  speedup,
+  describeBenchmark,
+  BENCHMARK_ADJECTIVE,
+  headlineBenchmarks,
+  improvementFactor,
   formatMergeDate,
   groupPullRequestsByProject,
   largestChange,
@@ -183,19 +185,20 @@ describe('pluralize', () => {
   });
 });
 
-describe('speed-ups', () => {
-  const timing = { task: 'Reading a panel', size: '80,000 sites', beforeSeconds: 31.966, afterSeconds: 0.347 };
+describe('benchmarks', () => {
+  const timing = { task: 'Reading a panel', size: '80,000 sites', unit: 'seconds' as const, before: 31.966, after: 0.347 };
+  const counted = { task: 'Packing a codebase', size: '1,900 files', unit: 'tokens' as const, before: 13_571_809, after: 2_316_463 };
 
-  it('is the time before over the time after', () => {
-    expect(speedup(timing)).toBeCloseTo(92.12, 2);
-    expect(speedup({ ...timing, beforeSeconds: 10, afterSeconds: 4 })).toBe(2.5);
+  it('takes the factor as before over after', () => {
+    expect(improvementFactor(timing)).toBeCloseTo(92.12, 2);
+    expect(improvementFactor({ ...timing, before: 10, after: 4 })).toBe(2.5);
   });
 
   it('rounds to whole numbers from ten up and to a tenth below', () => {
-    expect(formatSpeedup(92.12)).toBe('92×');
-    expect(formatSpeedup(10)).toBe('10×');
-    expect(formatSpeedup(4.56)).toBe('4.6×');
-    expect(formatSpeedup(2.5)).toBe('2.5×');
+    expect(formatFactor(92.12)).toBe('92×');
+    expect(formatFactor(10)).toBe('10×');
+    expect(formatFactor(4.56)).toBe('4.6×');
+    expect(formatFactor(2.5)).toBe('2.5×');
   });
 
   it('writes seconds to a tenth from ten up and to a hundredth below', () => {
@@ -204,14 +207,26 @@ describe('speed-ups', () => {
     expect(formatSeconds(0.347)).toBe('0.35 s');
   });
 
-  it('picks the pull request with the largest speed-up wherever it sits, and throws when none is timed', () => {
-    const slow = pr({ number: 1, benchmark: { ...timing, beforeSeconds: 6, afterSeconds: 3 } });
+  it('words a timing as time and a token count as size, never the other way round', () => {
+    expect(describeBenchmark(timing)).toBe('80,000 sites: 32.0 s before, 0.35 s after, timed in the pull request');
+    expect(describeBenchmark(counted)).toBe(
+      '1,900 files: 13,571,809 tokens before, 2,316,463 after, counted in the pull request',
+    );
+    expect(BENCHMARK_ADJECTIVE).toEqual({ seconds: 'faster', tokens: 'smaller' });
+  });
+
+  it('picks the largest improvement in each unit wherever it sits, largest factor first, and throws when none is measured', () => {
+    const slow = pr({ number: 1, benchmark: { ...timing, before: 6, after: 3 } });
     const fast = pr({ number: 2, benchmark: timing });
     const none = pr({ number: 3 });
-    const expected = { pullRequest: fast, benchmark: timing, factor: speedup(timing) };
-    expect(headlineBenchmark([slow, none, fast])).toEqual(expected);
-    expect(headlineBenchmark([fast, slow])).toEqual(expected);
-    expect(() => headlineBenchmark([none])).toThrow('no merged pull request carries a benchmark');
+    const small = pr({ number: 4, benchmark: counted });
+    const expected = [
+      { pullRequest: fast, benchmark: timing, factor: improvementFactor(timing) },
+      { pullRequest: small, benchmark: counted, factor: improvementFactor(counted) },
+    ];
+    expect(headlineBenchmarks([small, slow, none, fast])).toEqual(expected);
+    expect(headlineBenchmarks([fast, slow, small])).toEqual(expected);
+    expect(() => headlineBenchmarks([none])).toThrow('no merged pull request carries a benchmark');
   });
 });
 
