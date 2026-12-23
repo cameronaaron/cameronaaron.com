@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -65,9 +67,23 @@ describe('OpenSource section', () => {
     const { container } = render(<OpenSource />);
     expect(screen.getAllByText('Merged')).toHaveLength(mergedPullRequests.length);
     expect(container.querySelectorAll('.bg-merged.text-merged-foreground')).toHaveLength(mergedPullRequests.length);
-    const bars = container.querySelectorAll('.bg-success[style]');
+    const bars = container.querySelectorAll<HTMLElement>('.diff-bar');
     expect(bars).toHaveLength(mergedPullRequests.length);
-    for (const bar of Array.from(bars)) expect((bar as HTMLElement).style.width).toMatch(/^\d+(\.\d)?%$/);
+    for (const bar of Array.from(bars)) {
+      // One element per bar: the page has an element budget, and this repeats on every pull request.
+      expect(bar.childElementCount).toBe(0);
+      const added = bar.style.getPropertyValue('--diff-added');
+      const deleted = bar.style.getPropertyValue('--diff-deleted');
+      expect(added).toMatch(/^\d+(\.\d)?%$/);
+      expect(deleted).toMatch(/^\d+(\.\d)?%$/);
+      const drawn = Number.parseFloat(added) + Number.parseFloat(deleted);
+      expect(drawn).toBeGreaterThan(0);
+      expect(drawn).toBeLessThanOrEqual(100.1);
+    }
+    // The class paints nothing without its rule, so the rule is part of the bar.
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const rule = /\.diff-bar \{[^}]*\}/.exec(css)?.[0] ?? '';
+    for (const part of ['--color-success', '--color-danger', '--diff-added', '--diff-deleted']) expect(rule).toContain(part);
   });
 
   it('describes the merge calendar in words for screen readers', () => {

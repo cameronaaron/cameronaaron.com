@@ -243,6 +243,16 @@
   }
 }
 
+/* A pull request's diff on its track: lines added, then lines removed. */
+.diff-bar {
+  background-image: linear-gradient(
+    to right,
+    var(--color-success) var(--diff-added),
+    var(--color-danger) 0 calc(var(--diff-added) + var(--diff-deleted)),
+    transparent 0
+  );
+}
+
 /* ── Hero ───────────────────────────────────────────────────────────────────
    Server-rendered and still. The name is the image: one typeface, very large,
    regular weight. Nothing here starts hidden — the name, the lede and the

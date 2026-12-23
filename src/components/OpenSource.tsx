@@ -53,10 +53,12 @@ function DiffBar({ additions, deletions, largest }: { additions: number; deletio
   const bar = diffBar(additions, deletions, largest);
   return (
     <span className="mt-2 flex items-center gap-3 font-data text-xs">
-      <span className="flex h-1.5 w-28 shrink-0 overflow-clip rounded-full bg-foreground/10" aria-hidden="true">
-        <span className="h-full bg-success" style={{ width: `${bar.addedPercent}%` }} />
-        <span className="h-full bg-danger" style={{ width: `${bar.deletedPercent}%` }} />
-      </span>
+      {/* One element: .diff-bar paints both colours as a gradient, since this repeats on every pull request. */}
+      <span
+        className="diff-bar h-1.5 w-28 shrink-0 rounded-full bg-foreground/10"
+        style={{ '--diff-added': `${bar.addedPercent}%`, '--diff-deleted': `${bar.deletedPercent}%` } as React.CSSProperties}
+        aria-hidden="true"
+      />
       <span className="text-success">+{formatCount(additions)}</span>
       <span className="text-danger">−{formatCount(deletions)}</span>
     </span>
@@ -229,8 +231,9 @@ export default function OpenSource() {
                     </PullRequestText>
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <MergedBadge />
-                      <span className="font-data">{pullRequestLabel(pr)}</span>
-                      <span className="font-data">{formatMergeDate(pr.merged)}</span>
+                      <span className="font-data">
+                        {pullRequestLabel(pr)} · {formatMergeDate(pr.merged)}
+                      </span>
                       <span>merged by {pr.mergedBy}</span>
                       {pr.url ? null : <span>private repository</span>}
                     </p>
