@@ -2,8 +2,8 @@
  * Pull requests merged into other people's projects, and what the people who
  * merged them said.
  *
- * Every row was read from GitHub's API (`gh api repos/<repo>/pulls/<n>`) on
- * 2026-12-19: title, merge date, lines added and removed, and who merged it.
+ * Every row was read from GitHub's API (`gh api repos/<repo>/pulls/<n>`),
+ * last on 2026-12-22: title, merge date, lines added and removed, and who merged it.
  * Counts on the page (pull requests, projects, lines) are derived from these
  * rows by open-source-logic.ts, never typed beside them. Left out on purpose:
  * pull requests merged into the owner's own organisation or by the owner,
@@ -20,6 +20,8 @@ export type UpstreamProjectId =
   | 'grapheneos'
   | 'stitch'
   | 'adamixture'
+  | 'code2prompt'
+  | 'orphos'
   | 'sparsepainter'
   | 'rea'
   | 'rscode'
@@ -86,6 +88,8 @@ export const upstreamProjects: UpstreamProject[] = [
   { id: 'grapheneos', name: 'GrapheneOS', summary: 'A security- and privacy-hardened Android operating system' },
   { id: 'stitch', name: 'STITCH', summary: 'Genotype imputation from low-coverage sequencing' },
   { id: 'adamixture', name: 'ADAMIXTURE', summary: 'Fast genetic ancestry clustering' },
+  { id: 'code2prompt', name: 'code2prompt', summary: 'Turns a codebase into one prompt for a language model, with token counts' },
+  { id: 'orphos', name: 'orphos', summary: 'Gene prediction in microbial genomes: Prodigal, rewritten in Rust' },
   { id: 'sparsepainter', name: 'SparsePainter', summary: 'Fine-scale chromosome painting for local ancestry' },
   { id: 'rea', name: 'rea', summary: 'Reverse engineering, from app behavior down to native binaries' },
   { id: 'rscode', name: 'rscode', summary: 'Visual Studio Code, rebuilt in Rust' },
@@ -99,6 +103,39 @@ export const upstreamProjects: UpstreamProject[] = [
 ];
 
 export const mergedPullRequests: MergedPullRequest[] = [
+  {
+    repository: "mufeedvh/code2prompt",
+    number: 364,
+    title: "feat: add --compress to replace file bodies with signatures",
+    url: "https://github.com/mufeedvh/code2prompt/pull/364",
+    merged: "2026-12-22",
+    additions: 853,
+    deletions: 14,
+    mergedBy: "ODAncona",
+    project: "code2prompt",
+  },
+  {
+    repository: "mufeedvh/code2prompt",
+    number: 363,
+    title: "fix(core): make --no-ignore also drop global and exclude ignores",
+    url: "https://github.com/mufeedvh/code2prompt/pull/363",
+    merged: "2026-12-22",
+    additions: 34,
+    deletions: 0,
+    mergedBy: "ODAncona",
+    project: "code2prompt",
+  },
+  {
+    repository: "FullHuman/orphos",
+    number: 19,
+    title: "feat: write protein and nucleotide FASTA of the genes (-a, -d)",
+    url: "https://github.com/FullHuman/orphos/pull/19",
+    merged: "2026-12-22",
+    additions: 522,
+    deletions: 3,
+    mergedBy: "Ffloriel",
+    project: "orphos",
+  },
   {
     repository: "uutils/awk",
     number: 240,
@@ -452,6 +489,14 @@ export const maintainerNotes: MaintainerNote[] = [
     number: 122,
     context: 'Reading a reference haplotype panel in linear time instead of quadratic',
     url: 'https://github.com/rwdavies/STITCH/pull/122#issuecomment-7799015914',
+  },
+  {
+    quote: 'This is a very nice piece of work.',
+    author: 'ODAncona',
+    repository: 'mufeedvh/code2prompt',
+    number: 364,
+    context: 'A --compress mode that keeps signatures and drops function bodies',
+    url: 'https://github.com/mufeedvh/code2prompt/pull/364#issuecomment-7964585265',
   },
   {
     quote: 'Thanks for catching this and for the clean reproduction and single-pass fix!',
