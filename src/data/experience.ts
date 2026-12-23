@@ -45,7 +45,7 @@ export const experiences: Experience[] = [
       {
         title: "EMT Item Review Panelist",
         period: "Jul 2026 - Oct 2026",
-        description: "Selected for two panels (Jul 2026; Sep - Oct 2026) to review and validate questions for the national EMT certification exam.",
+        description: "Selected for two panels (Jul 2026; Sep - Oct 2026) to review and validate questions for the national EMT certification exam, with a third panel in Jan 2027.",
       },
     ],
   },
