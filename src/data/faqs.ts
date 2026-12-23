@@ -9,7 +9,7 @@ export const faqs = [
   },
   {
     question: "What are you working on right now?",
-    answer: "Finishing my nursing prerequisite coursework at LACCD (Fundamentals of Chemistry I this fall) while applying to entry-level MSN programs for 2027, on the way to becoming a psychiatric-mental health nurse practitioner. I also work as a Direct Support Professional intern with adults with developmental disabilities and run operations for Sun Brewed Homestead, a community farm. On the tech side I keep a few projects going, but healthcare is the main focus right now."
+    answer: "Finishing my nursing prerequisite coursework at LACCD (an acute care nursing assistant course this winter, General Chemistry I in the spring) while applying to entry-level MSN programs for 2027, on the way to becoming a psychiatric-mental health nurse practitioner. I also work as a Direct Support Professional intern with adults with developmental disabilities and run operations for Sun Brewed Homestead, a community farm. On the tech side I keep a few projects going, but healthcare is the main focus right now."
   },
   {
     question: "Are you open to new opportunities?",

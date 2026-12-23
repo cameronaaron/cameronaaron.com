@@ -136,11 +136,12 @@ describe('data module coverage', () => {
   });
 
   it('counts only Fall 2026 courses with a final grade, and each science prerequisite once', () => {
-    // iLearn, Dec 20, 2026: CHEM 051, PHILOS 006 and PSYC C1000 have their
-    // final grades. CHICANO 008's final and ENGL C1000's research paper are
-    // still being graded, so neither may count yet.
+    // iLearn, Dec 20, 2026: PHILOS 006 and PSYC C1000 have their final
+    // grades. CHICANO 008's final and ENGL C1000's research paper are still
+    // being graded, so neither may count yet. CHEM 051 posted by Dec 22, so
+    // it is inside laccdPostedRecord and listing it here would count it twice.
     const finals = fall2026Grades.map((c) => c.course).join(' | ');
-    expect(finals).toContain('CHEM 051');
+    expect(finals).not.toContain('CHEM 051');
     expect(finals).toContain('PHILOS 006');
     expect(finals).toContain('PSYC C1000');
     expect(finals).not.toMatch(/CHICANO|ENGL/);

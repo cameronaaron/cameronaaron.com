@@ -62,7 +62,7 @@ export const educationItems: EducationItem[] = [
       "Spring 2027: CHEM 101 General Chemistry I (with lab) and SPANISH 001",
       "Registered Behavior Technician (RBT) program, LA City College: accepted for Winter and Spring 2027, five in-person courses (147 hours) leading to the RBT 40-Hour Training Certificate",
       "Certificates of Completion: Certified Nursing Assistant (CNA) and Community Health Worker (CHW), Dec 2025; Electrocardiography (EKG) Technician, Jun 2026",
-      "Noncredit: Behavioral Tech Prep, Hardware & OS Networking and Digital Board Operations completed; IHSS Care for People with Dementia in Winter 2027",
+      "Noncredit: Behavioral Tech Prep, Hardware & OS Networking and Digital Board Operations completed; Behavior Technician Test Prep, Autism Services Aide and IHSS Care for People with Dementia in Winter 2027",
     ],
     verificationLinks: [
       {
@@ -446,10 +446,11 @@ export const prerequisiteCourses: PrerequisiteCourse[] = [
 ];
 
 /**
- * LACCD's record through PHILOS 020, Fall 2026 (student records, Dec 18,
- * 2026): 169 grade points over 45 graded units, printed there as 3.756.
+ * LACCD's record through CHEM 051 and PHILOS 020, Fall 2026 (student
+ * records, Dec 22, 2026): 189 grade points over 50 graded units, printed
+ * there as 3.780.
  */
-export const laccdPostedRecord = { gradedUnits: 45, gradePoints: 169, gpa: '3.756' } as const;
+export const laccdPostedRecord = { gradedUnits: 50, gradePoints: 189, gpa: '3.780' } as const;
 
 /**
  * Connecticut College's transcript, overall: its own courses plus the three
@@ -473,11 +474,11 @@ export const laccdTermHonors: { term: string; gpa: string; courses: string; hono
 
 /**
  * Fall 2026's other final grades (iLearn, Dec 20, 2026), on top of the record
- * above. CHICANO 008 and ENGL C1000 have work still being graded, so neither
+ * above. A course leaves this list when LACCD posts its grade, or it would
+ * count twice. CHICANO 008 and ENGL C1000 have work still being graded, so neither
  * counts yet.
  */
 export const fall2026Grades: GradedCourse[] = [
-  { course: 'CHEM 051 Fundamentals of Chemistry I', units: 5, grade: 'A' },
   { course: 'PHILOS 006 Logic in Practice', units: 3, grade: 'A' },
   { course: 'PSYC C1000 Intro to Psychology', units: 3, grade: 'A' },
 ];

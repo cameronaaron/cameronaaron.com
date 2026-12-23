@@ -251,8 +251,8 @@ describe('calculateGpa — the printed GPA is derived from the courses it sums',
   });
 
   it("gives the site's figures: 4.00 science over 17 units, 3.804 cumulative over 56", () => {
-    // LACCD record, Dec 18, 2026: 169 points over 45 units (3.756), plus
-    // CHEM 051 (5), PHILOS 006 (3) and PSYC C1000 (3) at A from iLearn.
+    // LACCD record, Dec 22, 2026: 189 points over 50 units (3.780), CHEM 051
+    // included, plus PHILOS 006 (3) and PSYC C1000 (3) at A from iLearn.
     expect(calculateGpa([], 3, laccdPostedRecord).gpa).toBe(laccdPostedRecord.gpa);
     expect(calculateGpa(fall2026Grades, 3, laccdPostedRecord)).toEqual({ units: 56, points: 213, gpa: '3.804' });
     expect(calculateGpa(laccdSciencePrerequisites, 2)).toEqual({ units: 17, points: 68, gpa: '4.00' });
@@ -267,8 +267,8 @@ describe('calculateGpa — the printed GPA is derived from the courses it sums',
   });
 
   it('gives the undergraduate GPA over every college: 3.469 over 183 units', () => {
-    // Connecticut College overall (421.9 / 127) and LACCD (169 / 45 posted,
-    // plus the three Fall 2026 A's, 44 / 11): 634.9 / 183.
+    // Connecticut College overall (421.9 / 127) and LACCD (189 / 50 posted,
+    // plus two more Fall 2026 A's, 24 / 6): 634.9 / 183.
     const figure = calculateGpa(fall2026Grades, 3, combineRecords([laccdPostedRecord, connCollegeRecord]));
     expect(figure.units).toBe(183);
     expect(figure.points).toBeCloseTo(634.9, 9);

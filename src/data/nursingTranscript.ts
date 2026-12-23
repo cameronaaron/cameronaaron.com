@@ -17,8 +17,9 @@ export interface TranscriptCourse {
 /**
  * Cameron's actual coursework, sourced from College_data/LAC_SR_TSRPT (LACCD
  * unofficial transcript, printed Nov 1, 2026; Fall 2026 enrollment from View My Classes, Nov 11; Winter and
- * Spring 2027 enrollment from LACCD student records, Dec 18; CHEM 051 and PSYC C1000 completed
- * from their final grades in iLearn, Dec 20, before the grades post) and the Connecticut College /
+ * Spring 2027 enrollment from LACCD student records, Dec 18; CHEM 051's
+ * posted A, Dec 22; PSYC C1000 completed from its final grade in iLearn,
+ * Dec 20, before the grade posts) and the Connecticut College /
  * UMass Amherst transcripts. Each course is tagged with the generic
  * requirement category it satisfies so it can be matched against any
  * program's prerequisite list (see matching-logic.ts). Courses that don't
