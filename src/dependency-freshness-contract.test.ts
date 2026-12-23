@@ -69,7 +69,16 @@ const PINNED_WITH_REASON: Record<string, string> = {
   // does not support TS 7.0"). Upstream tracking: typescript-eslint#10940.
   // Unpin when typescript-eslint ships TypeScript 7 support.
   typescript: 'typescript-eslint peers typescript <6.1.0; TS 7 breaks eslint',
+  // 2026-12-22: from 4.176.2, `wrangler pages dev` gzips the home page to 253KB
+  // where 4.176.1 makes it 121KB. CI's Lighthouse measures through that server,
+  // so mobile first paint read 2,273ms against a 1,700ms limit while the live
+  // site was unchanged. Unpin when a release compresses normally again: the
+  // probe below fails on each new release until it has been measured.
+  wrangler: 'wrangler pages dev compresses at half strength from 4.176.2',
 };
+
+/** The newest wrangler measured to still compress badly (see the pin above). */
+const WRANGLER_LAST_MEASURED_BAD = '4.177.0';
 
 describe('dependency-freshness-contract — bleeding edge, zero CVEs', () => {
   it('pnpm outdated: zero stale packages — all deps must be at latest published version', () => {
@@ -138,6 +147,17 @@ describe('dependency-freshness-contract — bleeding edge, zero CVEs', () => {
       `typescript-eslint now supports typescript@${latestTs} (peer range "${peerRange}") — ` +
         'remove the typescript PINNED_WITH_REASON entry, delete this probe, and run "pnpm update --latest typescript"',
     ).toBe(true);
+  }, 30_000);
+
+  it('wrangler pin: fails when a release appears that nobody has measured', () => {
+    expect('wrangler' in PINNED_WITH_REASON, 'the wrangler pin was removed: delete this probe in the same commit').toBe(true);
+    const latest = run(['view', 'wrangler', 'version']).stdout.trim();
+    expect(
+      latest,
+      `wrangler@${latest} is new. Install it, build, and run "node scripts/checks/serve-out-warmed.mjs". ` +
+        'If it prints WARM_READY, keep it and delete the pin, this probe and the §9.4 row; ' +
+        'if it refuses over compression, go back to the pinned version and set WRANGLER_LAST_MEASURED_BAD to it.',
+    ).toBe(WRANGLER_LAST_MEASURED_BAD);
   }, 30_000);
 
   // ─── mutation-runner integrity ──────────────────────────────────────────────

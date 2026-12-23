@@ -282,6 +282,12 @@ describe('performance regression contract', () => {
     expect(source, 'must require a content-hashed production chunk').toMatch(/_next\\\/static\\\/chunks/);
     expect(source, 'must exit non-zero rather than warn').toMatch(/process\.exit\(1\)/);
 
+    // 3. Refuses a server that compresses badly (wrangler 4.176.2, 2026-12-22:
+    // twice the bytes, 600ms on first paint, nothing wrong with the site).
+    const compressionCheck = source.indexOf('await assertNormalCompression(homepageHtml)');
+    expect(compressionCheck, 'must compare the bytes sent with a gzip of the page').toBeGreaterThan(-1);
+    expect(compressionCheck).toBeLessThan(source.indexOf('console.log(`WARM_READY'));
+
     // The ready marker must be printed only AFTER the production assertion —
     // otherwise LHCI proceeds against an unverified server.
     const assertIdx = source.indexOf('assertServingProductionBuild(homepageHtml)');

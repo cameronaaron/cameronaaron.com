@@ -9,6 +9,8 @@
 // vs 3.8s warm for the same build). Warming first makes the gate measure the
 // build, not wrangler's boot path.
 import { spawn, execSync } from 'node:child_process';
+import { get } from 'node:http';
+import { gzipSync } from 'node:zlib';
 
 const PORT = process.env.PORT ?? '3000';
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -122,6 +124,45 @@ function assertServingProductionBuild(html) {
 }
 
 assertServingProductionBuild(homepageHtml);
+
+// wrangler 4.176.2 and 4.177.0 gzip the home page to 253KB where 4.176.1 makes
+// it 121KB (measured 2026-12-22). Simulated mobile first paint read 2,262ms
+// instead of 1,664ms for the same build, and the gate blamed the site. Compare
+// what the server sends with this page gzipped at zlib's default level.
+const MAX_GZIP_RATIO = 1.5;
+
+/** Bytes on the wire: fetch() decompresses, so it cannot tell. */
+function transferredBytes(url) {
+  return new Promise((resolve, reject) => {
+    get(url, { headers: { 'accept-encoding': 'gzip' } }, (res) => {
+      let bytes = 0;
+      res.on('data', (chunk) => {
+        bytes += chunk.length;
+      });
+      res.on('end', () => resolve(bytes));
+      res.on('error', reject);
+    }).on('error', reject);
+  });
+}
+
+async function assertNormalCompression(html) {
+  const sent = await transferredBytes(BASE);
+  const expected = gzipSync(html).length;
+  if (sent <= expected * MAX_GZIP_RATIO) return;
+  console.error(
+    [
+      '',
+      `✗ REFUSING TO MEASURE: the local server sent the home page as ${sent} bytes; gzip makes it ${expected}.`,
+      '  Every paint time measured here would be slow because of wrangler, not the site.',
+      '  See the wrangler row in ENGINEERING-STANDARDS §9.4.',
+      '',
+    ].join('\n'),
+  );
+  server.kill('SIGTERM');
+  process.exit(1);
+}
+
+await assertNormalCompression(homepageHtml);
 
 for (const path of WARMUP_PATHS) {
   // Twice each: the first request triggers lazy compilation, the second
