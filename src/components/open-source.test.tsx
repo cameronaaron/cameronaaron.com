@@ -6,14 +6,13 @@ import { describe, expect, it } from 'vitest';
 import OpenSource from './OpenSource';
 import { maintainerNotes, mergedPullRequests, upstreamProjects } from '@/data/openSource';
 import {
+  benchmarkFigure,
   describeBenchmark,
-  formatFactor,
   groupPullRequestsByProject,
   headlineBenchmarks,
   projectAnchor,
   projectWall,
   summarizeContributions,
-  BENCHMARK_ADJECTIVE,
 } from './open-source/open-source-logic';
 
 describe('OpenSource section', () => {
@@ -40,10 +39,12 @@ describe('OpenSource section', () => {
   it('calls out the largest speed-up and the largest token reduction, computed from their measurements', () => {
     render(<OpenSource />);
     const headlines = headlineBenchmarks(mergedPullRequests);
-    expect(headlines.map((h) => `${formatFactor(h.factor)} ${BENCHMARK_ADJECTIVE[h.benchmark.unit]}`)).toEqual(['92× faster', '5.9× smaller']);
-    for (const { pullRequest, benchmark, factor } of headlines) {
-      const panel = within(screen.getByText(formatFactor(factor)).closest('div')!);
-      expect(panel.getByText(BENCHMARK_ADJECTIVE[benchmark.unit])).toBeTruthy();
+    const figures = headlines.map(({ benchmark }) => benchmarkFigure(benchmark));
+    expect(figures.map(({ figure, caption }) => `${figure} ${caption}`)).toEqual(['92× faster', '83% fewer tokens']);
+    for (const { pullRequest, benchmark } of headlines) {
+      const { figure, caption } = benchmarkFigure(benchmark);
+      const panel = within(screen.getByText(figure).closest('div')!);
+      expect(panel.getByText(caption)).toBeTruthy();
       expect(panel.getByText(describeBenchmark(benchmark))).toBeTruthy();
       const link = panel.getByRole('link', { name: new RegExp(`^${pullRequest.repository} #${pullRequest.number}:`) });
       expect(link.getAttribute('href')).toBe(pullRequest.url);

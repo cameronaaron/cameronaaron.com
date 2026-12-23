@@ -183,8 +183,20 @@ export function formatSeconds(seconds: number): string {
   return `${seconds >= 10 ? seconds.toFixed(1) : seconds.toFixed(2)} s`;
 }
 
-/** The word under the big number: less time is faster, fewer tokens is smaller. */
-export const BENCHMARK_ADJECTIVE: Record<BenchmarkUnit, string> = { seconds: 'faster', tokens: 'smaller' };
+/** 13,571,809 -> 2,316,463 is "83%": the share of the number that went away. */
+export function formatReduction(benchmark: Benchmark): string {
+  return `${Math.round((1 - benchmark.after / benchmark.before) * 100)}%`;
+}
+
+/** The big number and the words under it: time reads as a multiple, tokens as a share saved. */
+const BENCHMARK_FIGURE: Record<BenchmarkUnit, (benchmark: Benchmark) => { figure: string; caption: string }> = {
+  seconds: (benchmark) => ({ figure: formatFactor(improvementFactor(benchmark)), caption: 'faster' }),
+  tokens: (benchmark) => ({ figure: formatReduction(benchmark), caption: 'fewer tokens' }),
+};
+
+export function benchmarkFigure(benchmark: Benchmark): { figure: string; caption: string } {
+  return BENCHMARK_FIGURE[benchmark.unit](benchmark);
+}
 
 const BENCHMARK_DETAIL: Record<BenchmarkUnit, (before: number, after: number) => string> = {
   seconds: (before, after) => `${formatSeconds(before)} before, ${formatSeconds(after)} after, timed in the pull request`,

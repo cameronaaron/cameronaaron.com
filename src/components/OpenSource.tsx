@@ -2,11 +2,11 @@ import SectionHeader from '@/components/ui/SectionHeader';
 import type React from 'react';
 import { maintainerNotes, mergedPullRequests, upstreamProjects, type MaintainerNote, type MergedPullRequest } from '@/data/openSource';
 import {
+  benchmarkFigure,
   buildProjectNameMap,
   describeBenchmark,
   describeCalendar,
   diffBar,
-  formatFactor,
   formatMergeDate,
   groupPullRequestsByProject,
   headlineBenchmarks,
@@ -19,7 +19,6 @@ import {
   splitLeadNote,
   summarizeContributions,
   weeklyMergeCalendar,
-  BENCHMARK_ADJECTIVE,
   CALENDAR_YEAR,
   formatCount,
   MERGE_LEVEL_CLASS,
@@ -78,14 +77,15 @@ function PullRequestText({ pr, className, children }: { pr: MergedPullRequest; c
   );
 }
 
-/** One measured result, its factor set large: "92× faster", "5.9× smaller". */
+/** One measured result, its figure set large: "92× faster", "83% fewer tokens". */
 function BenchmarkPanel({ headline, projectName }: { headline: HeadlineBenchmark; projectName: string | undefined }) {
-  const { pullRequest, benchmark, factor } = headline;
+  const { pullRequest, benchmark } = headline;
+  const { figure, caption } = benchmarkFigure(benchmark);
   return (
     <div className="flex flex-col items-start rounded-3xl border border-foreground/10 bg-surface p-6 md:p-10">
       <p className="font-display leading-none text-foreground">
-        <span className="rounded-2xl bg-accent px-4 text-7xl text-accent-foreground md:text-9xl">{formatFactor(factor)}</span>
-        <span className="mt-3 block text-2xl md:text-3xl">{BENCHMARK_ADJECTIVE[benchmark.unit]}</span>
+        <span className="rounded-2xl bg-accent px-4 text-7xl text-accent-foreground md:text-9xl">{figure}</span>
+        <span className="mt-3 block text-2xl md:text-3xl">{caption}</span>
       </p>
       <p className="mt-6 font-display text-2xl leading-snug text-foreground md:text-3xl">
         {benchmark.task} in {projectName}

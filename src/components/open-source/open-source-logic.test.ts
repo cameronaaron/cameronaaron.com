@@ -11,7 +11,8 @@ import {
   formatFactor,
   formatSeconds,
   describeBenchmark,
-  BENCHMARK_ADJECTIVE,
+  benchmarkFigure,
+  formatReduction,
   headlineBenchmarks,
   improvementFactor,
   formatMergeDate,
@@ -201,18 +202,25 @@ describe('benchmarks', () => {
     expect(formatFactor(2.5)).toBe('2.5×');
   });
 
+  it('gives a reduction as the share that went away, to the whole percent', () => {
+    expect(formatReduction(counted)).toBe('83%');
+    expect(formatReduction({ ...counted, before: 134_377, after: 29_723 })).toBe('78%');
+    expect(formatReduction({ ...counted, before: 4, after: 3 })).toBe('25%');
+  });
+
   it('writes seconds to a tenth from ten up and to a hundredth below', () => {
     expect(formatSeconds(31.966)).toBe('32.0 s');
     expect(formatSeconds(10)).toBe('10.0 s');
     expect(formatSeconds(0.347)).toBe('0.35 s');
   });
 
-  it('words a timing as time and a token count as size, never the other way round', () => {
+  it('words a timing as faster and a token count as fewer tokens, never the other way round', () => {
     expect(describeBenchmark(timing)).toBe('80,000 sites: 32.0 s before, 0.35 s after, timed in the pull request');
     expect(describeBenchmark(counted)).toBe(
       '1,900 files: 13,571,809 tokens before, 2,316,463 after, counted in the pull request',
     );
-    expect(BENCHMARK_ADJECTIVE).toEqual({ seconds: 'faster', tokens: 'smaller' });
+    expect(benchmarkFigure(timing)).toEqual({ figure: '92×', caption: 'faster' });
+    expect(benchmarkFigure(counted)).toEqual({ figure: '83%', caption: 'fewer tokens' });
   });
 
   it('picks the largest improvement in each unit wherever it sits, largest factor first, and throws when none is measured', () => {
