@@ -491,7 +491,7 @@ export const maintainerNotes: MaintainerNote[] = [
     url: 'https://github.com/rwdavies/STITCH/pull/122#issuecomment-7799015914',
   },
   {
-    quote: 'This is a very nice piece of work.',
+    quote: "Thanks again for your contribution, the thorough testing and the benchmarks. This is a feature I've been looking forward to !",
     author: 'ODAncona',
     repository: 'mufeedvh/code2prompt',
     number: 364,
