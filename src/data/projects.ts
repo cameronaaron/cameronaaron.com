@@ -39,7 +39,7 @@ export interface Project {
 export const projects: Project[] = [
   {
     title: "Tantalum: A Hardened Browser for macOS",
-    description: "A macOS port of Trivalent, secureblue's hardened Chromium for Linux, which carries patches from GrapheneOS's Vanadium. Tantalum applies both patch series with exact context and adds 69 macOS patches of its own, then builds Chromium with stronger compiler protections, Apple's hardened runtime, per-process entitlements and, where the hardware has it, Enhanced Security. It sends no telemetry and runs no Google service without an account: component updates carry security data only, through Vanadium's proxies. Its build, packaging and settings tools are Rust that forbids unsafe code, and each release's checksum list is signed twice, with ML-DSA-87 and SLH-DSA, so the app installs an update only when both post-quantum signatures check out. An early test build for Apple-silicon Macs, not endorsed by either upstream project.",
+    description: "A macOS port of Trivalent, secureblue's hardened Chromium for Linux, which carries patches from GrapheneOS's Vanadium. Tantalum applies both patch series with exact context and adds 99 macOS patches of its own, then builds Chromium with stronger compiler protections, Apple's hardened runtime, per-process entitlements and, where the hardware has it, Enhanced Security. It sends no telemetry and runs no Google service without an account: component updates carry security data only, through Vanadium's proxies. Its build, packaging and settings tools are Rust that forbids unsafe code, and each release's checksum list is signed twice, with ML-DSA-87 and SLH-DSA, so the app installs an update only when both post-quantum signatures check out. An early test build for Apple-silicon Macs, not endorsed by either upstream project.",
     tags: ["Chromium", "Rust", "macOS", "Browser Security"],
     period: "Dec 2026",
     ...repositoryFields('cameronaaron/Tantalum'),
@@ -203,8 +203,9 @@ export const projects: Project[] = [
     tags: ["Rust", "Cloudflare Workers", "Ephemeral Chat", "Social Art", "Anonymous"],
     period: "2025 - Present",
     // Links the public source, not the live site: the site's single container
-    // answered 503 from 2026-11-11, and a card must never send a visitor to an
-    // outage. Point it back at the live site once that answers 200.
+    // answered 503 from 2026-11-11, and on 2026-12-22 the domain answered 200
+    // with a different site (a Bible search). Point it back only once the chat
+    // itself loads there; a 200 alone does not show that.
     ...repositoryFields('cameronaaron/thehellisthis'),
     interactiveDemo: "ephemeral-room-game",
   },
