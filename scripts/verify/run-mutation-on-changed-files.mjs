@@ -13,8 +13,8 @@
 //     runs. Harmless overlap at pre-commit time (re-mutating an
 //     already-verified previous commit costs a little time, not correctness).
 //
-// Scoped to LOGIC MODULES only (logic.ts / *-logic.ts / engine.ts /
-// builders.ts — the same naming convention dead-logic-export-contract.test.ts
+// Scoped to LOGIC MODULES only (*-logic.ts / *-engine.ts /
+// *-builders.ts — the same naming convention dead-logic-export-contract.test.ts
 // keys off), not every changed .ts(x) file. Found empirically (2026-07,
 // before this ever reached a real commit): scoping to ALL production .tsx
 // files and running it against GlyphDissolveName.tsx / ReactionTimeGame.tsx
@@ -48,7 +48,9 @@ function gitDiffNames(args) {
 }
 
 const EXCLUDED_FILES = new Set(['src/components/ui/ambient-background-logic.ts']);
-const LOGIC_FILE = /(^logic\.ts$|-logic\.ts$|^engine\.ts$|^builders\.ts$)/;
+// Qualified names, because §8.1 bans the bare ones. Until 2026-12 this still
+// looked for a bare engine.ts and builders.ts, so those two kinds were skipped.
+const LOGIC_FILE = /-(logic|engine|builders)\.ts$/;
 
 function isMutationRelevant(file) {
   if (!/^src\/.*\.ts$/.test(file)) return false;

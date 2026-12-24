@@ -55,6 +55,19 @@ function hasCompanionTest(modulePath: string): boolean {
 }
 
 describe('module testability contract', () => {
+  it('the mutation gate picks up every kind of helper module, so none is skipped in silence', () => {
+    // It looked for a bare engine.ts and builders.ts for five months after
+    // §8.1 had renamed them all, and reported success on every commit.
+    const gate = readFileSync(resolve(PROJECT_ROOT, 'scripts/verify/run-mutation-on-changed-files.mjs'), 'utf8');
+    const pattern = gate.match(/const LOGIC_FILE = \/(.+)\/;/)?.[1];
+    expect(pattern, 'LOGIC_FILE not found in the mutation gate').toBeTruthy();
+
+    const helperModules = walkFiles(COMPONENTS_ROOT).map(toWorkspacePath).filter(isExtractedLogicModule);
+    const kinds = new Set(helperModules.map((path) => path.match(/-(\w+)\.ts$/)![1]));
+    expect(kinds).toEqual(new Set(['logic', 'engine', 'builders']));
+    expect(helperModules.filter((path) => !new RegExp(pattern!).test(basename(path)))).toEqual([]);
+  });
+
   it('requires every extracted helper module to have a co-located companion test', () => {
     const allComponentFiles = walkFiles(COMPONENTS_ROOT).map(toWorkspacePath);
     const helperModules = allComponentFiles.filter(isExtractedLogicModule);

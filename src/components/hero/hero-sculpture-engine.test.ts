@@ -115,6 +115,13 @@ describe('scenes', () => {
     expect(new Set(wanted).size).toBe(HERO_DISCIPLINES.length);
   });
 
+  it('each say what their shape stands for, and spin only what reads from any side', () => {
+    const captions = SCULPTURE_SCENES.map((scene) => scene.caption);
+    captions.forEach((caption) => expect(caption.length).toBeGreaterThan(10));
+    expect(new Set(captions).size).toBe(SCULPTURE_SCENES.length);
+    expect(SCULPTURE_SCENES.filter((scene) => scene.spins).map((scene) => scene.shape)).toEqual(['helix', 'rocket']);
+  });
+
   it('are found by shape, and an unknown or missing shape is -1', () => {
     expect(SCULPTURE_SCENES.map((scene) => findSceneIndex(scene.shape))).toEqual([0, 1, 2, 3, 4]);
     expect(findSceneIndex('teapot')).toBe(-1);
@@ -269,6 +276,8 @@ describe('getPointerPush', () => {
     expect(getPointerPush(far * far) * far).toBeCloseTo((POINTER_RADIUS - far) * 0.6);
     expect(getPointerPush(POINTER_RADIUS * POINTER_RADIUS)).toBe(0);
     expect(getPointerPush(9)).toBe(0);
+    // Just past the edge the formula turns negative and would pull points in.
+    expect(getPointerPush((POINTER_RADIUS * 1.2) ** 2)).toBe(0);
   });
 
   it('leaves a point exactly under the pointer alone instead of dividing by zero', () => {
