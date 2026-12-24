@@ -1,4 +1,5 @@
 import { profile } from '@/data/profile';
+import HeroSculpture from '@/components/hero/HeroSculpture';
 import ProfileImage from '@/components/hero/ProfileImage';
 import LocalTimeStatus from '@/components/ui/LocalTimeStatus';
 import { getButtonStyles } from '@/components/ui/button-logic';
@@ -7,9 +8,10 @@ import { HERO_DISCIPLINES, splitHeroName } from '@/components/hero/hero-logic';
 const { givenName, familyName, credentials } = splitHeroName(profile.name);
 
 // Server Component. The hero is the LCP block and the first thing a reader
-// judges, so it is plain HTML: no canvas, no pointer tracking, no scroll
-// subscriptions, nothing to hydrate except the live clock. Its one load moment
-// (the hi-vis block and the rules) is CSS and transform-only — see globals.css.
+// judges, so everything in it that says something is plain HTML. Two islands
+// hydrate: the live clock, and the point sculpture, which the owner asked for in
+// 2026-12 and which the hero reads the same without. The load moment (the hi-vis
+// block and the rules) is CSS and transform-only — see globals.css.
 export default function Hero() {
   return (
     <section id="home" className="hero" aria-label="Hero section">
@@ -52,11 +54,13 @@ export default function Hero() {
             </div>
             <p className="hero-portrait-caption">{profile.location}</p>
           </div>
+
+          <HeroSculpture />
         </div>
 
         <div className="hero-disciplines">
           {HERO_DISCIPLINES.map((discipline) => (
-            <a key={discipline.name} href={discipline.href} className="hero-discipline">
+            <a key={discipline.name} href={discipline.href} className="hero-discipline" data-sculpture={discipline.sculpture}>
               <span className="hero-discipline-name">{discipline.name}</span>
               <h2 className="font-display">{discipline.title}</h2>
               <p>{discipline.description}</p>

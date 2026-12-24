@@ -369,6 +369,11 @@ were deleted on purpose. Do not bring them back unasked.
   fades in from `opacity: 0` is not an LCP candidate until it finishes. The one
   load moment (the accent block sliding out from behind the portrait, the
   rules drawing) is transform-only CSS. Pinned by `hero-coverage.test.tsx`.
+- **The hero sculpture is the one canvas on the page's shell** (2026-12, at the
+  owner's request; ENGINEERING-STANDARDS §7 has the terms it was let in on). Its
+  shapes are baked: edit `scripts/generate/generate-hero-sculpture.py`, run it
+  with `uv run`, and commit `public/sculpture/hero-points.bin`. Keep the order
+  of `SCULPTURE_SCENES` the same as the script's `SHAPES`.
 - **Sections are a rule, a title, and content** (`SectionHeader`, a Server
   Component, `.section-header` in `globals.css`). No numbered eyebrows, no
   gradient text, no glow blobs behind sections, no glass.

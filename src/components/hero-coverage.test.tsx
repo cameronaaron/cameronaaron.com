@@ -51,6 +51,14 @@ describe('Hero', () => {
     });
   });
 
+  it('puts the sculpture last, behind copy that does not depend on it', () => {
+    const { container } = render(<Hero />);
+    const layout = container.querySelector('.hero-layout')!;
+    expect(layout.lastElementChild?.className).toBe('hero-sculpture');
+    expect([...container.querySelectorAll<HTMLElement>('a.hero-discipline')].map((link) => link.dataset.sculpture))
+      .toEqual(HERO_DISCIPLINES.map((discipline) => discipline.sculpture));
+  });
+
   it('renders every stat as a term/definition pair', () => {
     const { container } = render(<Hero />);
     const terms = [...container.querySelectorAll('dl.hero-stats dt')].map((node) => node.textContent);

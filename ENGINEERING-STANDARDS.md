@@ -2348,6 +2348,19 @@ investigate that script before touching the config.
 > research companions are untouched — those were always the doctrine at its
 > best.
 >
+> **Second amendment, 2026-12 — the point sculpture.** The owner asked for the
+> morphing point cloud from their GitHub profile on this site too, so the hero
+> has a canvas again (`hero/HeroSculpture.tsx`). It is not the old particle field
+> brought back, and what separates the two is the rule for anything like it: it
+> depicts something (a heart, a helix, a brain, a rocket, a lock, each captioned
+> with the work it stands for), it answers the visitor (each discipline link
+> summons its own shape, and the points part round the pointer), it is ink on
+> the light page with no panel and no glow, it can be paused (WCAG 2.2.2), and
+> the hero is complete without it. Two things only a real browser showed: `arc`
+> throws on a negative radius, so one point scattered far behind the camera
+> stopped the whole loop until the radius got a floor; and scattering points by
+> `sin(index)` alone draws stripes, because neighbours move together.
+>
 > Do not rebuild any of the removed effects without the owner asking for it:
 > they were deleted on purpose, not lost. The historical passages below and
 > in §3–§5 that name them are kept as the measurement record they are.

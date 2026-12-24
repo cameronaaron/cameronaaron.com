@@ -12,8 +12,8 @@ export interface VisibilityGateHandlers {
  *
  * ENGINEERING-STANDARDS §3.7 requires continuous work to run only while visible.
  * Below-fold widgets get that for free by being `useInView`-unmounted, but the
- * hero particle canvases are always mounted (index 0) and so ran their `draw`
- * loop forever — every frame cleared, advanced, and re-rasterised even after the
+ * hero sculpture is always mounted (index 0). The particle canvases that sat
+ * there before it, ungated, ran their `draw` loop forever — every frame cleared, advanced, and re-rasterised even after the
  * hero scrolled off, and even in a background tab. That is pure wasted main-
  * thread + raster work computing frames nobody can see. Wiring a loop's
  * start/stop to this gate makes the waste impossible; particle positions live in

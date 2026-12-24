@@ -89,6 +89,8 @@ describe('repository hygiene contract', () => {
     //   public/social/ — OpenGraph/Twitter share card images
     //   public/poster/ — print-ready conference poster PDFs linked from
     //                    src/data/bridgingTransitions.ts
+    //   public/sculpture/ — point positions for the hero sculpture, baked by
+    //                    scripts/generate/generate-hero-sculpture.py
     const EXPECTED_PUBLIC_ROOT_FILES = [
       '_headers',
       '_redirects',
@@ -102,7 +104,7 @@ describe('repository hygiene contract', () => {
       'sw.js',
     ] as const;
     // .well-known is the IETF-registered folder (RFC 8615); security.txt must live there.
-    const EXPECTED_PUBLIC_DIRS = ['.well-known', 'icons', 'images', 'logos', 'poster', 'resume', 'social'] as const;
+    const EXPECTED_PUBLIC_DIRS = ['.well-known', 'icons', 'images', 'logos', 'poster', 'resume', 'sculpture', 'social'] as const;
 
     const publicPaths = getTrackedFiles()
       .filter((filePath) => filePath.startsWith('public/'))
@@ -123,6 +125,9 @@ describe('repository hygiene contract', () => {
       }
       if (p.startsWith('logos/') || p.startsWith('images/') || p.startsWith('social/')) {
         expect(p, `public/${p.split('/')[0]}/ holds only image assets`).toMatch(/\.(webp|svg|png|avif)$/);
+      }
+      if (p.startsWith('sculpture/')) {
+        expect(p, 'public/sculpture/ holds only baked point data').toMatch(/\.bin$/);
       }
       if (p.startsWith('icons/')) {
         expect(p, 'public/icons/ holds only PNG icons').toMatch(/\.png$/);

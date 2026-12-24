@@ -52,11 +52,13 @@ const SERVER_COMPONENTS = [
 // inert. Each is listed with the one file that mounts it: the palette's
 // trigger sits in the navigation bar and the shortcut panel's in the footer
 // (they were fixed pills that covered page text until 2026-12), so only the
-// back-to-top button is still mounted by PageChrome.
+// back-to-top button is still mounted by PageChrome. The hero's point sculpture
+// (2026-12) runs a frame loop, so it is an island and the hero round it is not.
 const CLIENT_ISLANDS: Array<[island: string, mountedBy: string]> = [
   ['src/components/ui/KeyboardShortcuts.tsx', 'src/components/Footer.tsx'],
   ['src/components/ui/CommandPalette.tsx', 'src/components/Navigation.tsx'],
   ['src/components/ui/BackToTop.tsx', 'src/components/ui/PageChrome.tsx'],
+  ['src/components/hero/HeroSculpture.tsx', 'src/components/Hero.tsx'],
 ];
 
 describe('rsc-boundary-contract — the page stays a Server Component shell', () => {
