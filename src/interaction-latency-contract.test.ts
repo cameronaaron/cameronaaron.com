@@ -59,6 +59,13 @@ describe('interaction-latency budgets', () => {
     }
   });
 
+  it('every interaction still has its control in the file it names', () => {
+    for (const { name, file, marker } of INTERACTIONS) {
+      expect(marker.length, name).toBeGreaterThan(0);
+      expect(read(file), `${name}: ${file} no longer contains "${marker}"`).toContain(marker);
+    }
+  });
+
   it('every interaction targets a distinct file', () => {
     const files = INTERACTIONS.map((i) => i.file);
     expect(new Set(files).size).toBe(files.length);

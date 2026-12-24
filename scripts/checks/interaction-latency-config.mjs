@@ -18,18 +18,24 @@ export const LONG_TASK_THRESHOLD_MS = 50;
  *  the median of several runs instead of trusting one. */
 export const RUNS_PER_INTERACTION = 3;
 
+/** `marker` is the text in `file` that `run` finds its control by. The offline
+ *  test looks for it, because a browser script whose control was deleted only
+ *  fails at deploy time: this list clicked a hero tab for a month after the
+ *  2026-11 redesign removed it. */
 export const INTERACTIONS = [
   {
-    name: 'Hero world switch',
-    file: 'src/components/Hero.tsx',
+    name: 'Hero sculpture pause',
+    file: 'src/components/hero/HeroSculpture.tsx',
+    marker: 'Pause the animation',
     viewport: { width: 1400, height: 1000 },
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Security', exact: false }).click();
+      await page.getByRole('button', { name: 'Pause the animation' }).click();
     },
   },
   {
     name: 'Mobile menu toggle',
     file: 'src/components/Navigation.tsx',
+    marker: 'navigation menu',
     viewport: { width: 390, height: 844 },
     run: async (page) => {
       await page.getByRole('button', { name: /navigation menu/i }).click();
@@ -38,6 +44,7 @@ export const INTERACTIONS = [
   {
     name: 'Testimonials relationship filter',
     file: 'src/components/Testimonials.tsx',
+    marker: 'aria-pressed',
     viewport: { width: 1400, height: 1000 },
     run: async (page) => {
       await page.locator('#testimonials button[aria-pressed="false"]').first().click();
@@ -46,6 +53,7 @@ export const INTERACTIONS = [
   {
     name: 'Skills sort-view toggle',
     file: 'src/components/Skills.tsx',
+    marker: 'Alphabetical',
     viewport: { width: 1400, height: 1000 },
     run: async (page) => {
       await page.getByRole('button', { name: 'Alphabetical' }).click();
